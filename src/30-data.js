@@ -153,7 +153,7 @@ function downloadFile(f) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-// Share sheet first (Web Share with files); anything Chrome refuses to share is downloaded instead.
+// Share sheet first (Web Share with files); anything the browser refuses to share is downloaded instead.
 async function deliver(files, { forceDownload = false } = {}) {
   let shared = [], downloaded = [];
   if (!forceDownload && navigator.canShare) {
@@ -170,6 +170,7 @@ async function doExport(opts) {
   const files = await exportFiles();
   const r = await deliver(files, opts);
   if (!r.cancelled) await db.setMeta('lastExport', new Date().toISOString());
+  r.files = files;
   return r;
 }
 function checkBackup(obj) {

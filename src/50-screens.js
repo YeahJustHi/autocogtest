@@ -45,7 +45,7 @@ SCREENS.help = () => show(page('Help',
   h('h3', null, 'Valid tests'), h('p', null, 'Switching apps, pulling down notifications or locking the screen during a test marks that test invalid. Only the first session each day is the main session; others are saved as extras.'),
   h('h3', null, 'Schedule'), h('p', null, 'Create an experiment in Schedule. Each night has an assigned condition; mark it on the Tonight screen. The session on a given day is linked to the previous night.'),
   h('h3', null, 'Your data'), h('p', null, 'Everything is stored only on this phone. Export regularly: it creates sessions.csv, trials.csv and backup.json. Import accepts backup.json.'),
-  h('h3', null, 'Offline'), h('p', null, 'After installing (Chrome menu → Install app / Add to Home screen) and opening once online, the app works in airplane mode.'),
+  h('h3', null, 'Offline'), h('p', null, 'After installing (browser menu → Install / Add app to Home screen) and opening once online, the app works in airplane mode.'),
   h('h3', null, 'Desktop keys'), h('p', null, 'Space: PVT and 2-back. F / J: Same / Mirror. Number keys, Backspace and Enter: arithmetic.')));
 
 // ===================== Tonight =====================
@@ -141,6 +141,8 @@ SCREENS.export = async () => {
     try {
       const r = await doExport({ forceDownload: force });
       msg.textContent = r.cancelled ? 'Cancelled.' : 'Done. ' + (r.shared.length ? 'Shared: ' + r.shared.map(f => f.name).join(', ') + '. ' : '') + (r.downloaded.length ? 'Downloaded: ' + r.downloaded.map(f => f.name).join(', ') + '.' : '');
+      if (!r.cancelled) msg.append(h('p', { class: 'muted small' }, 'If a file did not arrive (some browsers block several downloads at once), tap it here: '),
+        h('div', { class: 'row' }, r.files.map(f => h('button', { class: 'small', onclick: () => downloadFile(f) }, f.name))));
     } catch (e) { msg.textContent = 'Export failed: ' + e.message; }
   };
   show(page('Export', h('p', null, 'Creates sessions.csv, trials.csv and backup.json. Files go to Android\'s share menu; anything the share menu does not accept (usually the .json) is saved to Downloads.'),

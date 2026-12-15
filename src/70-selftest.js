@@ -99,6 +99,13 @@ const SELFTESTS = [
       return null;
     } finally { ha.close(); hb.close(); await deleteDB(A); await deleteDB(B); }
   }],
+  ['Timer resolution is fine enough for reaction times', () => {
+    let min = Infinity, last = performance.now();
+    const end = last + 50;
+    while (last < end) { const t = performance.now(); if (t > last) { min = Math.min(min, t - last); last = t; } }
+    const note = 'smallest clock step ' + min.toFixed(3) + ' ms';
+    return min <= 1.01 ? { ok: true, note } : 'clock is coarse (' + note + '). In Firefox this happens with privacy.resistFingerprinting on; turn it off for accurate timing.';
+  }],
   ['Simulated responder: PVT RTs within one frame of 300 ms', async () => {
     const { result, trials } = await runPVT({ sim: 300, durationMs: 22000, seed: 2024, hand: 'right' });
     const fr = Math.max(1000 / 60, result.frames.mean || 0);
