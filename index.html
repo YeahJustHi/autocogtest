@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>CogTest</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#f2f2f2;font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:18px;overscroll-behavior:none}
+body{-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:#fff;background:#262a33;border:2px solid #444b57;border-radius:12px;padding:14px 18px;min-height:52px;cursor:pointer}
+button:disabled{opacity:.4}
+button.primary{background:#1565c0;border-color:#1e88e5}
+button.danger{background:#7f1d1d;border-color:#b91c1c}
+button.on{background:#2e7d32;border-color:#43a047}
+button.small{min-height:40px;padding:8px 12px;font-size:16px}
+input,select,textarea{font:inherit;background:#111;color:#fff;border:2px solid #444b57;border-radius:10px;padding:10px;max-width:100%}
+textarea{width:100%;min-height:80px}
+label{display:block;margin:12px 0 6px;color:#bbb}
+h1{font-size:30px;margin:8px 0 12px}h2{font-size:24px;margin:18px 0 8px}h3{font-size:20px;margin:14px 0 6px}
+a{color:#64b5f6}
+.page{max-width:1000px;margin:0 auto;padding:16px 16px 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:#9aa0a6}.small{font-size:15px}
+.banner{background:#4a3b00;border:2px solid #b8860b;border-radius:12px;padding:12px;margin:8px 0}
+.banner.info{background:#0d2f4f;border-color:#1e88e5}
+.card{background:#14171c;border:1px solid #333;border-radius:12px;padding:12px;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:16px}
+td,th{border-bottom:1px solid #333;padding:6px 8px;text-align:left;vertical-align:top}
+.ok{color:#66bb6a}.bad{color:#ef5350}.warn{color:#ffb74d}
+.list-item{padding:12px;border-bottom:1px solid #333;cursor:pointer}
+.scale{display:flex;gap:8px;flex-wrap:wrap}.scale button{min-width:64px;font-size:24px}
+/* full-screen test surface */
+.stage{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.center-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+.big{font-size:min(30vh,160px);font-weight:700;line-height:1}
+.pvt-counter{position:absolute;top:6vh;left:0;right:0;text-align:center;font-size:min(22vh,140px);font-weight:700;color:#ffeb3b;font-variant-numeric:tabular-nums}
+.pvt-msg{position:absolute;top:6vh;left:0;right:0;text-align:center;font-size:min(14vh,80px);font-weight:700;color:#ff8a80}
+.tap-area{position:absolute;bottom:3vh;width:46vw;height:58vh;border:3px solid #3a4150;border-radius:24px;background:#0b0d12;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:28px}
+.tap-area.right{right:2vw}.tap-area.left{left:2vw}
+.nback-letter{position:absolute;top:8vh;left:0;right:0;text-align:center;font-size:min(36vh,220px);font-weight:700;color:#fff}
+.rot-btn{position:absolute;bottom:3vh;width:22vw;height:24vh;font-size:30px;font-weight:700;border-radius:20px}
+.rot-btn.l{left:2vw}.rot-btn.r{right:2vw}
+canvas.full{position:absolute;inset:0;width:100%;height:100%}
+.arith{position:absolute;inset:0;display:flex}
+.arith-left{flex:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.arith-problem{font-size:min(16vh,96px);font-weight:700;font-variant-numeric:tabular-nums}
+.arith-entry{font-size:min(14vh,84px);min-width:4ch;border-bottom:4px solid #666;text-align:center;color:#ffeb3b;margin-top:2vh;min-height:1.2em;font-variant-numeric:tabular-nums}
+.numpad{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:1.4vh;padding:2vh}
+.numpad div{display:flex;align-items:center;justify-content:center;background:#20242c;border:2px solid #3a4150;border-radius:14px;font-size:min(9vh,48px);font-weight:600}
+.numpad div.enter{background:#1b5e20;border-color:#2e7d32}
+.devstat{position:fixed;left:4px;top:4px;font-size:12px;color:#0f0;z-index:50;pointer-events:none;font-family:monospace}
+#rotate{display:none;position:fixed;inset:0;background:#000;z-index:100;align-items:center;justify-content:center;font-size:28px;text-align:center;padding:30px}
+@media (orientation:portrait){body.need-rotate #rotate{display:flex}}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#181b21;border:2px solid #444;border-radius:16px;padding:18px;max-width:640px;width:100%;max-height:92vh;overflow:auto}
+.chart-wrap{position:relative;width:100%}
+.legend span{display:inline-block;margin-right:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="rotate">Rotate your phone to landscape</div>
+<script>
+'use strict';
+// ===================== CONFIG (section 12) =====================
+const APP_VERSION = "1.0.0";
+const CONFIG_VERSION = 1;
+const CONFIG = {
+  practiceSessions: 21,
+  baselineWindow: 10,
+  minTestsForComposite: 3,
+  interTestCountdownMs: 10000,
+  exportReminderDays: 7,
+  pvt: { durationMs: 180000, isiMinMs: 2000, isiMaxMs: 5000, falseStartMs: 100,
+         lapseMs: 355, timeoutMs: 30000, feedbackMs: 1000 },
+  nback: { n: 2, letters: "BCDFGHJKLMNPQRS", blocks: 3, trialsPerBlock: 25,
+           targetsPerBlock: 7, stimMs: 500, soaMs: 2000, breakMs: 10000 },
+  rotation: { cells: 6, angles: [0, 60, 120, 180, 240, 300], repeats: 4,
+              timeoutMs: 7500, fixationMs: 500, sizeFrac: 0.4 },
+  arithmetic: { durationMs: 120000, addMin: 2, addMax: 100,
+                mulAMin: 2, mulAMax: 12, mulBMin: 2, mulBMax: 100 },
+  timing: { frameWarnMeanMs: 20, longFrameMs: 50 },
+  practiceMode: { pvtTrials: 5, nbackTrials: 10, rotationTrials: 6, arithmeticMs: 30000 }
+};
+const SCHEMA_VERSION = 1;          // backup.json schema
+const DB_NAME = 'cogtest';
+const TESTS = ['pvt', 'nback', 'rotation', 'arithmetic'];
+const TEST_NAMES = { pvt: 'PVT', nback: '2-back', rotation: 'Mental rotation', arithmetic: 'Arithmetic' };
+// Main measures (section 8). dir -1 = lower is better, sign flipped in z.
+const MAIN = [
+  { test: 'pvt', key: 'meanInvRT', dir: 1, label: 'PVT mean 1/RT (1/s)' },
+  { test: 'nback', key: 'score', dir: 1, label: '2-back score' },
+  { test: 'rotation', key: 'invEff', dir: -1, label: 'Rotation inverse efficiency (ms)' },
+  { test: 'arithmetic', key: 'correct', dir: 1, label: 'Arithmetic correct' }
+];
+const QS = new URLSearchParams(location.search);
+const DEV = QS.get('dev') === '1';
+// Dev-mode shortened tests (only when ?dev=1 and switched on)
+const DEV_SHORT = { pvtMs: 30000, nbackBlocks: 1, rotationTrials: 12, arithmeticMs: 30000, interTestMs: 3000 };
+
+// ===================== Utilities =====================
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function newSeed() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0]; }
+function rint(rng, lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
+function shuffle(arr, rng) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+const nextFrame = () => new Promise(r => requestAnimationFrame(r));
+const pad2 = n => String(n).padStart(2, '0');
+function localDate(d = new Date()) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function addDays(dateStr, n) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate());
+}
+function dayNum(dateStr) { const [y, m, d] = dateStr.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86400000); }
+function fmt(v, dp = 2) { if (v == null || (typeof v === 'number' && !isFinite(v))) return '–'; return typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(dp)) : String(v); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+// ===================== Statistics =====================
+const Stat = {
+  mean(a) { return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; },
+  sd(a) { if (a.length < 2) return null; const m = Stat.mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); },
+  median(a) {
+    if (!a.length) return null;
+    const s = [...a].sort((x, y) => x - y), n = s.length;
+    return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+  },
+  linfit(xs, ys) {
+    const n = xs.length; if (n < 2) return null;
+    const mx = Stat.mean(xs), my = Stat.mean(ys);
+    let sxx = 0, sxy = 0;
+    for (let i = 0; i < n; i++) { sxx += (xs[i] - mx) ** 2; sxy += (xs[i] - mx) * (ys[i] - my); }
+    if (sxx === 0) return null;
+    const slope = sxy / sxx; return { slope, intercept: my - slope * mx };
+  },
+  // Inverse standard normal CDF (Acklam's algorithm, rel. error < 1.15e-9)
+  normInv(p) {
+    if (p <= 0 || p >= 1) return p <= 0 ? -Infinity : Infinity;
+    const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+    const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+    const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+    const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+    const pl = 0.02425; let q, r;
+    if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    q = p - 0.5; r = q * q;
+    return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  },
+  T95: [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131,
+        2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042],
+  tcrit(df) { if (!(df >= 1)) return null; if (df > 30) return 1.96; return Stat.T95[Math.floor(df) - 1]; },
+  // Welch difference mean(b) - mean(a) with 95% CI
+  welch(a, b) {
+    if (a.length < 2 || b.length < 2) return null;
+    const ma = Stat.mean(a), mb = Stat.mean(b), va = Stat.sd(a) ** 2, vb = Stat.sd(b) ** 2;
+    const qa = va / a.length, qb = vb / b.length, se = Math.sqrt(qa + qb);
+    const diff = mb - ma;
+    if (se === 0) return { diff, se: 0, df: null, t: null, lo: diff, hi: diff };
+    const df = (qa + qb) ** 2 / (qa * qa / (a.length - 1) + qb * qb / (b.length - 1));
+    const t = Stat.tcrit(df);
+    return { diff, se, df, t, lo: diff - t * se, hi: diff + t * se };
+  },
+  // Ordinary least squares: X rows (with intercept column included), returns coefficients
+  ols(X, y) {
+    const p = X[0].length, A = Array.from({ length: p }, () => new Array(p + 1).fill(0));
+    for (let i = 0; i < X.length; i++) for (let j = 0; j < p; j++) {
+      for (let k = 0; k < p; k++) A[j][k] += X[i][j] * X[i][k];
+      A[j][p] += X[i][j] * y[i];
+    }
+    for (let c = 0; c < p; c++) { // Gauss-Jordan with partial pivoting
+      let piv = c; for (let r = c + 1; r < p; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+      if (Math.abs(A[piv][c]) < 1e-12) return null;
+      [A[c], A[piv]] = [A[piv], A[c]];
+      for (let r = 0; r < p; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k <= p; k++) A[r][k] -= f * A[c][k]; }
+    }
+    return A.map((row, i) => row[p] / A[i][i]);
+  }
+};
+
+// ===================== Scoring =====================
+const Score = {
+  pvt(trials, cfg = CONFIG.pvt) {
+    const valid = trials.filter(t => !t.falseStart && !t.timeout && t.rt != null);
+    const rts = valid.map(t => t.rt);
+    const inv = rts.map(r => 1000 / r);
+    const slowest = [...rts].sort((a, b) => b - a).slice(0, Math.max(1, Math.round(rts.length * 0.1)));
+    return {
+      validTrials: rts.length,
+      medianRT: Stat.median(rts),
+      meanInvRT: Stat.mean(inv),
+      slow10InvRT: rts.length ? Stat.mean(slowest.map(r => 1000 / r)) : null,
+      lapses: rts.filter(r => r > cfg.lapseMs).length,
+      falseStarts: trials.filter(t => t.falseStart).length,
+      timeouts: trials.filter(t => t.timeout).length
+    };
+  },
+  dprime(hits, misses, fas, crs) {
+    const hr = (hits + 0.5) / (hits + misses + 1), fr = (fas + 0.5) / (fas + crs + 1);
+    return Stat.normInv(hr) - Stat.normInv(fr);
+  },
+  nback(trials) {
+    const c = { hit: 0, miss: 0, fa: 0, cr: 0 };
+    trials.forEach(t => c[t.outcome]++);
+    const nt = c.hit + c.miss, nn = c.fa + c.cr;
+    const hitRate = nt ? c.hit / nt : null, faRate = nn ? c.fa / nn : null;
+    return {
+      hits: c.hit, misses: c.miss, falseAlarms: c.fa, correctRejections: c.cr,
+      hitRate, faRate,
+      score: hitRate != null && faRate != null ? hitRate - faRate : null,
+      dprime: nt && nn ? Score.dprime(c.hit, c.miss, c.fa, c.cr) : null,
+      medianHitRT: Stat.median(trials.filter(t => t.outcome === 'hit').map(t => t.rt))
+    };
+  },
+  rotation(trials) {
+    const n = trials.length;
+    const corr = trials.filter(t => t.correct);
+    const accuracy = n ? corr.length / n : null;
+    const medianCorrectRT = Stat.median(corr.map(t => t.rt));
+    const xs = [], ys = [];
+    [0, 60, 120, 180].forEach(a => {
+      const m = Stat.median(corr.filter(t => t.angDiff === a).map(t => t.rt));
+      if (m != null) { xs.push(a); ys.push(m); }
+    });
+    const fit = Stat.linfit(xs, ys);
+    return {
+      trials: n, correct: corr.length, timeouts: trials.filter(t => t.timeout).length,
+      accuracy, medianCorrectRT,
+      invEff: medianCorrectRT != null && accuracy ? medianCorrectRT / accuracy : null,
+      slope: fit ? fit.slope : null
+    };
+  },
+  arithmetic(trials) {
+    const corr = trials.filter(t => t.correct);
+    const out = { correct: corr.length, errors: trials.length - corr.length, accuracy: trials.length ? corr.length / trials.length : null };
+    ['add', 'sub', 'mul', 'div'].forEach(ty => { out['medianRT_' + ty] = Stat.median(corr.filter(t => t.type === ty).map(t => t.rt)); });
+    return out;
+  },
+  z(v, mean, sd, dir) {
+    if (v == null || mean == null || sd == null) return null;
+    if (sd === 0) return 'n/a';
+    return dir * (v - mean) / sd;
+  },
+  // zs: {test: z|null|'n/a'}, valid: {test: bool}
+  composite(zs, valid, minTests = CONFIG.minTestsForComposite) {
+    const vt = TESTS.filter(t => valid[t]);
+    if (vt.length < minTests) return null;
+    const vals = vt.map(t => zs[t]).filter(z => typeof z === 'number');
+    return vals.length ? Stat.mean(vals) : null;
+  }
+};
+
+// ===================== Generators =====================
+function genNbackBlock(seed, len = CONFIG.nback.trialsPerBlock, nTargets = CONFIG.nback.targetsPerBlock, n = CONFIG.nback.n, letters = CONFIG.nback.letters) {
+  const rng = mulberry32(seed);
+  const pos = new Set(shuffle(Array.from({ length: len - n }, (_, i) => i + n), rng).slice(0, nTargets));
+  const seq = [];
+  for (let i = 0; i < len; i++) {
+    if (pos.has(i)) { seq.push(seq[i - n]); continue; }
+    let L;
+    do { L = letters[Math.floor(rng() * letters.length)]; } while (i >= n && L === seq[i - n]);
+    seq.push(L);
+  }
+  return { seed, seq, targets: seq.map((_, i) => pos.has(i)) };
+}
+function checkNbackBlock(b, len, nTargets, n = CONFIG.nback.n) {
+  if (b.seq.length !== len) return 'length';
+  let count = 0;
+  for (let i = 0; i < len; i++) {
+    const match = i >= n && b.seq[i] === b.seq[i - n];
+    if (match !== b.targets[i]) return 'target flag mismatch at ' + i;
+    if (b.targets[i] && i < n) return 'target in first positions';
+    if (match) count++;
+    if (!CONFIG.nback.letters.includes(b.seq[i])) return 'bad letter';
+  }
+  return count === nTargets ? null : 'target count ' + count;
+}
+
+// Polyomino helpers. Cells are [x,y] integer pairs.
+const Poly = {
+  rot90: cs => cs.map(([x, y]) => [-y, x]),
+  mirror: cs => cs.map(([x, y]) => [-x, y]),
+  norm(cs) {
+    const mx = Math.min(...cs.map(c => c[0])), my = Math.min(...cs.map(c => c[1]));
+    return cs.map(([x, y]) => [x - mx, y - my]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  },
+  key: cs => Poly.norm(cs).map(c => c.join(',')).join(';'),
+  // reasons a shape is rejected, or null if usable
+  reject(cs) {
+    const k0 = Poly.key(cs), rots = [k0];
+    let r = cs;
+    for (let i = 1; i < 4; i++) { r = Poly.rot90(r); const k = Poly.key(r); if (k === k0) return 'rotational symmetry'; rots.push(k); }
+    if (rots.includes(Poly.key(Poly.mirror(cs)))) return 'mirror equals a rotation';
+    return null;
+  },
+  connected(cs) {
+    const set = new Set(cs.map(c => c.join(','))), seen = new Set([cs[0].join(',')]), st = [cs[0]];
+    while (st.length) {
+      const [x, y] = st.pop();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = (x + dx) + ',' + (y + dy);
+        if (set.has(k) && !seen.has(k)) { seen.add(k); st.push([x + dx, y + dy]); }
+      }
+    }
+    return seen.size === cs.length && set.size === cs.length;
+  },
+  generate(seed, cells = CONFIG.rotation.cells) {
+    const rng = mulberry32(seed);
+    for (;;) {
+      const list = [[0, 0]], set = new Set(['0,0']);
+      while (list.length < cells) {
+        const [x, y] = list[Math.floor(rng() * list.length)];
+        const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(rng() * 4)];
+        const k = (x + dx) + ',' + (y + dy);
+        if (!set.has(k)) { set.add(k); list.push([x + dx, y + dy]); }
+      }
+      const n = Poly.norm(list);
+      if (!Poly.reject(n)) return n;
+    }
+  }
+};
+
+// Arithmetic problems
+function genProblem(rng, prevKey, cfg = CONFIG.arithmetic) {
+  for (;;) {
+    const type = ['add', 'sub', 'mul', 'div'][Math.floor(rng() * 4)];
+    let a, b, answer;
+    if (type === 'add') { a = rint(rng, cfg.addMin, cfg.addMax); b = rint(rng, cfg.addMin, cfg.addMax); answer = a + b; }
+    else if (type === 'sub') { const x = rint(rng, cfg.addMin, cfg.addMax), y = rint(rng, cfg.addMin, cfg.addMax); a = x + y; b = x; answer = y; }
+    else if (type === 'mul') { a = rint(rng, cfg.mulAMin, cfg.mulAMax); b = rint(rng, cfg.mulBMin, cfg.mulBMax); answer = a * b; }
+    else { const m = rint(rng, cfg.mulAMin, cfg.mulAMax), k = rint(rng, cfg.mulBMin, cfg.mulBMax); a = m * k; b = m; answer = k; }
+    const key = type + ':' + a + ':' + b;
+    if (key !== prevKey) return { type, a, b, answer, key };
+  }
+}
+const OPS = { add: '+', sub: '−', mul: '×', div: '÷' };
+
+// Balanced block schedule
+function genSchedule({ conditions, nights, blockSize, seed }) {
+  const k = conditions.length, rng = mulberry32(seed), order = [];
+  while (order.length < nights) {
+    const block = [];
+    for (let i = 0; i < blockSize; i++) block.push(i % k);
+    shuffle(block, rng);
+    order.push(...block);
+  }
+  order.length = nights;
+  const codes = shuffle(Array.from({ length: nights }, (_, i) => i + 1), rng);
+  const w = String(nights).length < 2 ? 2 : String(nights).length;
+  return order.map((c, i) => ({ cond: c, code: 'Packet ' + String(codes[i]).padStart(w, '0') }));
+}
+
+// ===================== IndexedDB =====================
+function idbReq(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function txDone(t) { return new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error); }); }
+const STORES = ['sessions', 'trials', 'schedules', 'meta'];
+function openDB(name = DB_NAME) {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(name, 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('sessions', { keyPath: 'id' });
+      d.createObjectStore('trials', { keyPath: 'id' }).createIndex('sessionId', 'sessionId');
+      d.createObjectStore('schedules', { keyPath: 'id' });
+      d.createObjectStore('meta', { keyPath: 'key' });
+    };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+let DBH = null;
+const db = {
+  all(store, h = DBH) { return idbReq(h.transaction(store).objectStore(store).getAll()); },
+  get(store, key, h = DBH) { return idbReq(h.transaction(store).objectStore(store).get(key)); },
+  put(store, val, h = DBH) { const t = h.transaction(store, 'readwrite'); t.objectStore(store).put(val); return txDone(t); },
+  putMany(store, vals, h = DBH) { const t = h.transaction(store, 'readwrite'); const s = t.objectStore(store); vals.forEach(v => s.put(v)); return txDone(t); },
+  byIndex(store, idx, key, h = DBH) { return idbReq(h.transaction(store).objectStore(store).index(idx).getAll(key)); },
+  clear(stores = STORES, h = DBH) { const t = h.transaction(stores, 'readwrite'); stores.forEach(s => t.objectStore(s).clear()); return txDone(t); },
+  async meta(key, def, h = DBH) { const r = await db.get('meta', key, h); return r ? r.value : def; },
+  setMeta(key, value, h = DBH) { return db.put('meta', { key, value }, h); }
+};
+const DEFAULT_SETTINGS = { hand: 'right', instructions: 'auto' };
+const DEFAULT_LOG = { version: 1, fields: [
+  { id: 'bedtime', label: 'Bedtime', type: 'time' },
+  { id: 'waketime', label: 'Wake time', type: 'time' },
+  { id: 'notes', label: 'Notes', type: 'text' }
+] };
+async function getSettings() { return Object.assign({}, DEFAULT_SETTINGS, await db.meta('settings', {})); }
+async function getLogDef() { return await db.meta('logFields', null) || JSON.parse(JSON.stringify(DEFAULT_LOG)); }
+// ===================== Device handling =====================
+const Device = {
+  wakeLock: null, wantWake: false, lockFailed: false,
+  async enter() {
+    this.wantWake = true;
+    try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { }
+    this.lockFailed = false;
+    try { await screen.orientation.lock('landscape'); } catch (e) { this.lockFailed = true; }
+    document.body.classList.toggle('need-rotate', this.lockFailed);
+    await this.requestWake();
+  },
+  async requestWake() {
+    if (!this.wantWake || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    try { this.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { }
+  },
+  async exit() {
+    this.wantWake = false;
+    document.body.classList.remove('need-rotate');
+    try { if (this.wakeLock) await this.wakeLock.release(); } catch (e) { }
+    this.wakeLock = null;
+    try { screen.orientation.unlock(); } catch (e) { }
+    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) { }
+  }
+};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Device.requestWake(); });
+
+// ===================== Input =====================
+// Responses come only from pointerdown (primary pointer) and keydown. Never click.
+const Input = {
+  handler: null, stray: [], run: null,
+  set(fn) { this.handler = fn; this.stray = []; },
+  clear() { this.handler = null; }
+};
+document.addEventListener('pointerdown', e => {
+  if (!Input.handler) return;
+  if (!e.isPrimary) return;                       // ignore second fingers
+  if (e.cancelable) e.preventDefault();
+  const el = e.target && e.target.closest ? e.target.closest('[data-resp]') : null;
+  if (!el) { Input.stray.push({ t: Math.round(e.timeStamp), x: Math.round(e.clientX), y: Math.round(e.clientY) }); return; }
+  Input.handler({ kind: el.dataset.resp, t: e.timeStamp, src: e.pointerType || 'synthetic' });
+}, { capture: true, passive: false });
+const KEYMAP = { ' ': 'tap', 'f': 'same', 'F': 'same', 'j': 'mirror', 'J': 'mirror', 'Enter': 'enter', 'Backspace': 'del', 'Delete': 'del' };
+document.addEventListener('keydown', e => {
+  if (!Input.handler || e.repeat) return;
+  let kind = KEYMAP[e.key];
+  if (!kind && /^[0-9]$/.test(e.key)) kind = 'd' + e.key;
+  if (!kind) return;
+  e.preventDefault();
+  Input.handler({ kind, t: e.timeStamp, src: 'key' });
+}, true);
+['contextmenu', 'selectstart', 'dblclick'].forEach(ev => document.addEventListener(ev, e => { if (Input.handler || document.querySelector('.stage')) e.preventDefault(); }, true));
+document.addEventListener('touchmove', e => { if (document.querySelector('.stage')) e.preventDefault(); }, { passive: false });
+
+// Invalidating events during a test
+function onInterrupt(reason) { if (Input.run && !Input.run.aborted) Input.run.abort(reason); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') onInterrupt('app went to background'); });
+window.addEventListener('blur', () => onInterrupt('app lost focus'));
+window.addEventListener('pagehide', () => onInterrupt('page hidden'));
+
+// ===================== Run / timing engine =====================
+class Aborted extends Error { }
+function makeRun() {
+  let rej;
+  const run = { aborted: false, reason: null };
+  run.abortP = new Promise((_, r) => { rej = r; });
+  run.abortP.catch(() => { });
+  run.abort = reason => { if (run.aborted) return; run.aborted = true; run.reason = reason; rej(new Aborted(reason)); };
+  run.wait = p => Promise.race([p, run.abortP]);
+  return run;
+}
+// One-shot signal: wait(ms) resolves with fired value, or null on timeout.
+function makeSignal() {
+  let res = null, tid = null;
+  return {
+    fire(v) { if (res) { const f = res; res = null; clearTimeout(tid); f(v); } },
+    wait(ms) { return new Promise(r => { res = r; if (ms != null) tid = setTimeout(() => { if (res === r) { res = null; r(null); } }, Math.max(0, ms)); }); }
+  };
+}
+// Resolve on the first animation frame whose timestamp is >= target - half a frame.
+async function frameAt(run, target) {
+  const lead = target - performance.now() - 12;
+  if (lead > 0) await run.wait(sleep(lead));
+  for (;;) {
+    const ts = await run.wait(nextFrame());
+    if (ts >= target - 8) return ts;
+  }
+}
+// Frame-interval monitor for the duration of a test
+function frameMonitor() {
+  const d = []; let last = null, on = true;
+  const loop = ts => { if (!on) return; if (last != null) d.push(ts - last); last = ts; requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+  return {
+    get live() { return d.length ? Stat.mean(d.slice(-120)) : null; },
+    stop() {
+      on = false;
+      return { mean: d.length ? +Stat.mean(d).toFixed(2) : null, max: d.length ? +Math.max(...d).toFixed(1) : null,
+               long: d.filter(x => x > CONFIG.timing.longFrameMs).length, n: d.length };
+    }
+  };
+}
+// Simulated responder (dev self-test): taps a data-resp element `delay` ms after onset.
+function simTap(el, onset, delay) {
+  setTimeout(() => {
+    const r = el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'touch', clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+  }, Math.max(0, onset + delay - performance.now()));
+}
+
+function stage(...kids) { const s = h('div', { class: 'stage' }, ...kids); show(s); return s; }
+async function countdownScreen(run, title, ms, sub) {
+  const num = h('div', { class: 'big' }), s = stage(h('div', { class: 'center-msg' }, h('div', { style: { fontSize: '28px', marginBottom: '20px' } }, title), num, sub ? h('div', { class: 'muted', style: { marginTop: '20px' } }, sub) : null));
+  const end = performance.now() + ms;
+  for (let left = Math.ceil(ms / 1000); left > 0; left--) {
+    num.textContent = left;
+    await (run ? run.wait(sleep(end - (left - 1) * 1000 - performance.now())) : sleep(end - (left - 1) * 1000 - performance.now()));
+  }
+  return s;
+}
+function devStat(mon) {
+  if (!DEV) return () => { };
+  const el = h('div', { class: 'devstat' }); document.body.append(el);
+  const iv = setInterval(() => { const m = mon.live; el.textContent = 'frame ' + (m ? m.toFixed(1) : '–') + ' ms'; }, 500);
+  return () => { clearInterval(iv); el.remove(); };
+}
+
+// Common wrapper: runs a test body, collects frame stats, validity, stray touches.
+// ctx: { practice, short, sim, hand, seed, onTrial(trial) }
+async function runTest(name, ctx, body) {
+  const run = makeRun();
+  Input.run = run;
+  const mon = frameMonitor(), stopDev = devStat(mon);
+  const out = { trials: [], seeds: [], startedAt: new Date().toISOString() };
+  let interrupted = null;
+  try { await body(run, out); }
+  catch (e) { if (e instanceof Aborted) interrupted = e.message; else throw e; }
+  finally { Input.clear(); Input.run = null; stopDev(); }
+  const frames = mon.stop();
+  const reasons = [];
+  if (interrupted) reasons.push(interrupted);
+  const result = {
+    status: interrupted ? 'interrupted' : 'done', valid: !interrupted, reasons,
+    frames, timingFlag: frames.mean != null && frames.mean > CONFIG.timing.frameWarnMeanMs,
+    stray: Input.stray.slice(), seeds: out.seeds, startedAt: out.startedAt, endedAt: new Date().toISOString(),
+    summary: Score[name](out.trials)
+  };
+  if (result.timingFlag) result.reasons.push('timing: mean frame ' + frames.mean + ' ms');
+  return { result, trials: out.trials, interrupted };
+}
+
+// ===================== 5.1 PVT =====================
+function runPVT(ctx) {
+  const cfg = CONFIG.pvt;
+  const duration = ctx.short ? DEV_SHORT.pvtMs : (ctx.durationMs || cfg.durationMs);
+  const maxStim = ctx.practice ? CONFIG.practiceMode.pvtTrials : Infinity;
+  return runTest('pvt', ctx, async (run, out) => {
+    const counter = h('div', { class: 'pvt-counter' }), msg = h('div', { class: 'pvt-msg' });
+    const tap = h('div', { class: 'tap-area ' + (ctx.hand === 'left' ? 'left' : 'right'), 'data-resp': 'tap' }, 'TAP');
+    stage(counter, msg, tap);
+    const rng = mulberry32(ctx.seed); out.seeds.push(ctx.seed);
+    const sig = makeSignal();
+    let state = 'idle';
+    Input.set(r => { if (r.kind === 'tap' && (state === 'wait' || state === 'stim')) sig.fire(r); });
+    const t0 = await run.wait(nextFrame());
+    let n = 0, stims = 0;
+    const tooEarly = async () => { msg.textContent = 'Too early'; state = 'idle'; await run.wait(sleep(cfg.feedbackMs)); msg.textContent = ''; };
+    while (stims < maxStim) {
+      const isi = cfg.isiMinMs + rng() * (cfg.isiMaxMs - cfg.isiMinMs);
+      const waitStart = performance.now();
+      counter.textContent = ''; state = 'wait';
+      const fs = await run.wait(sig.wait(isi - 12));
+      if (fs) {
+        const tr = { trial: ++n, wait: Math.round(isi), onset: null, response: fs.t, rt: null, falseStart: true, timeout: false, phase: 'wait' };
+        out.trials.push(tr); ctx.onTrial && ctx.onTrial(tr);
+        await tooEarly(); continue;
+      }
+      if (performance.now() - t0 >= duration) break;      // no new stimulus after durationMs
+      state = 'stim';
+      const onset = await frameAt(run, waitStart + isi);
+      counter.textContent = '0';
+      stims++;
+      if (ctx.sim) simTap(tap, onset, ctx.sim);
+      let alive = true;
+      (function tick(ts) { if (!alive) return; counter.textContent = Math.max(0, Math.floor(ts - onset)); requestAnimationFrame(tick); })(onset);
+      const r = await run.wait(sig.wait(cfg.timeoutMs)).finally(() => { alive = false; });
+      const tr = { trial: ++n, wait: Math.round(isi), actualWait: +(onset - waitStart).toFixed(1), onset: +onset.toFixed(2) };
+      if (!r) {
+        Object.assign(tr, { response: null, rt: null, falseStart: false, timeout: true });
+        out.trials.push(tr); ctx.onTrial && ctx.onTrial(tr);
+        counter.textContent = ''; state = 'idle';
+        continue;
+      }
+      const rt = r.t - onset;
+      Object.assign(tr, { response: +r.t.toFixed(2), rt: +rt.toFixed(1), falseStart: rt < cfg.falseStartMs, timeout: false });
+      out.trials.push(tr); ctx.onTrial && ctx.onTrial(tr);
+      if (tr.falseStart) { counter.textContent = ''; tr.rt = null; tr.fastRt = +rt.toFixed(1); await tooEarly(); continue; }
+      counter.textContent = Math.round(rt); state = 'idle';
+      await run.wait(sleep(cfg.feedbackMs));
+    }
+  });
+}
+
+// ===================== 5.2 2-back =====================
+function runNback(ctx) {
+  const cfg = CONFIG.nback;
+  const blocks = ctx.practice ? 1 : ctx.short ? DEV_SHORT.nbackBlocks : cfg.blocks;
+  const len = ctx.practice ? CONFIG.practiceMode.nbackTrials : cfg.trialsPerBlock;
+  const nTargets = ctx.practice ? Math.round(cfg.targetsPerBlock * len / cfg.trialsPerBlock) : cfg.targetsPerBlock;
+  return runTest('nback', ctx, async (run, out) => {
+    const seedRng = mulberry32(ctx.seed);
+    for (let b = 0; b < blocks; b++) {
+      const bseed = Math.floor(seedRng() * 4294967296);
+      out.seeds.push(bseed);
+      const blk = genNbackBlock(bseed, len, nTargets);
+      if (b > 0) { Input.set(() => { }); await countdownScreen(run, 'Break. Block ' + (b + 1) + ' of ' + blocks + ' starts in', cfg.breakMs); }
+      const letter = h('div', { class: 'nback-letter' });
+      const btn = h('div', { class: 'tap-area ' + (ctx.hand === 'left' ? 'left' : 'right'), 'data-resp': 'tap', style: { height: '42vh' } }, 'MATCH');
+      stage(letter, btn);
+      let cur = null;
+      Input.set(r => { if (r.kind === 'tap' && cur && !cur.responded) { cur.responded = true; cur.response = +r.t.toFixed(2); cur.rt = +(r.t - cur.onset).toFixed(1); } });
+      const start = await run.wait(nextFrame()) + 100;
+      for (let i = 0; i <= len; i++) {
+        const planned = start + i * cfg.soaMs;
+        const ts = await frameAt(run, planned);
+        if (cur) { // close previous trial's response window
+          cur.outcome = cur.target ? (cur.responded ? 'hit' : 'miss') : (cur.responded ? 'fa' : 'cr');
+          out.trials.push(cur); ctx.onTrial && ctx.onTrial(cur);
+        }
+        if (i === len) break;
+        letter.textContent = blk.seq[i];
+        cur = { block: b + 1, trial: i + 1, seed: bseed, letter: blk.seq[i], target: blk.targets[i], onset: +ts.toFixed(2), responded: false, response: null, rt: null };
+        if (ctx.sim && blk.targets[i]) simTap(btn, ts, ctx.sim);
+        await frameAt(run, ts + cfg.stimMs);
+        letter.textContent = '';
+      }
+      cur = null;
+    }
+  });
+}
+
+// ===================== 5.3 Mental rotation =====================
+function drawShape(g, cells, cx, cy, angleDeg, cell) {
+  const ccx = Stat.mean(cells.map(c => c[0] + 0.5)), ccy = Stat.mean(cells.map(c => c[1] + 0.5));
+  g.save(); g.translate(cx, cy); g.rotate(angleDeg * Math.PI / 180);
+  g.fillStyle = '#f5f5f5'; g.strokeStyle = '#000'; g.lineWidth = Math.max(2, cell * 0.06);
+  for (const [x, y] of cells) { const px = (x - ccx) * cell, py = (y - ccy) * cell; g.fillRect(px, py, cell, cell); g.strokeRect(px, py, cell, cell); }
+  g.restore();
+}
+function shapeRadius(cells) {
+  const ccx = Stat.mean(cells.map(c => c[0] + 0.5)), ccy = Stat.mean(cells.map(c => c[1] + 0.5));
+  let m = 0; for (const [x, y] of cells) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) m = Math.max(m, Math.hypot(x + dx - ccx, y + dy - ccy));
+  return m;
+}
+function rotationTrialList(seed, total) {
+  const cfg = CONFIG.rotation, rng = mulberry32(seed), list = [];
+  for (let r = 0; r < cfg.repeats; r++) for (const a of cfg.angles) for (const m of [false, true]) list.push({ rotAngle: a, mirror: m });
+  shuffle(list, rng);
+  const out = list.slice(0, total);
+  out.forEach(t => { t.seed = Math.floor(rng() * 4294967296); t.startAngle = Math.floor(rng() * 360); t.cells = Poly.generate(t.seed); });
+  return out;
+}
+function runRotation(ctx) {
+  const cfg = CONFIG.rotation;
+  const total = ctx.practice ? CONFIG.practiceMode.rotationTrials : ctx.short ? DEV_SHORT.rotationTrials : cfg.angles.length * 2 * cfg.repeats;
+  return runTest('rotation', ctx, async (run, out) => {
+    out.seeds.push(ctx.seed);
+    const list = rotationTrialList(ctx.seed, total);
+    const cv = h('canvas', { class: 'full' });
+    const same = h('button', { class: 'rot-btn l', 'data-resp': 'same' }, 'SAME');
+    const mir = h('button', { class: 'rot-btn r', 'data-resp': 'mirror' }, 'MIRROR');
+    stage(cv, same, mir);
+    const dpr = window.devicePixelRatio || 1;
+    const W = Math.round(window.innerWidth * dpr), H = Math.round(window.innerHeight * dpr);
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const clear = () => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); };
+    const cross = () => { clear(); g.strokeStyle = '#fff'; g.lineWidth = 4 * dpr; const c = 20 * dpr, x = W / 2, y = H * 0.42; g.beginPath(); g.moveTo(x - c, y); g.lineTo(x + c, y); g.moveTo(x, y - c); g.lineTo(x, y + c); g.stroke(); };
+    const sig = makeSignal(); let live = false;
+    Input.set(r => { if (live && (r.kind === 'same' || r.kind === 'mirror')) sig.fire(r); });
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      const fx = await run.wait(nextFrame()); cross();
+      await frameAt(run, fx + cfg.fixationMs);
+      const onset = await run.wait(nextFrame());
+      clear();
+      const cell = (cfg.sizeFrac * H) / (2 * shapeRadius(t.cells));
+      drawShape(g, t.cells, W * 0.27, H * 0.42, t.startAngle, cell);
+      drawShape(g, t.mirror ? Poly.mirror(t.cells) : t.cells, W * 0.73, H * 0.42, t.startAngle + t.rotAngle, cell);
+      live = true;
+      if (ctx.sim) simTap(t.mirror ? mir : same, onset, ctx.sim);
+      const r = await run.wait(sig.wait(cfg.timeoutMs));
+      live = false;
+      const tr = { trial: i + 1, seed: t.seed, cells: JSON.stringify(t.cells), startAngle: t.startAngle, rotAngle: t.rotAngle,
+        angDiff: Math.min(t.rotAngle, 360 - t.rotAngle), mirror: t.mirror, onset: +onset.toFixed(2) };
+      if (r) Object.assign(tr, { response: r.kind, responseTime: +r.t.toFixed(2), rt: +(r.t - onset).toFixed(1), correct: (r.kind === 'mirror') === t.mirror, timeout: false });
+      else Object.assign(tr, { response: null, responseTime: null, rt: null, correct: false, timeout: true });
+      out.trials.push(tr); ctx.onTrial && ctx.onTrial(tr);
+    }
+  });
+}
+
+// ===================== 5.4 Arithmetic =====================
+function runArithmetic(ctx) {
+  const cfg = CONFIG.arithmetic;
+  const duration = ctx.practice ? CONFIG.practiceMode.arithmeticMs : ctx.short ? DEV_SHORT.arithmeticMs : cfg.durationMs;
+  return runTest('arithmetic', ctx, async (run, out) => {
+    out.seeds.push(ctx.seed);
+    const rng = mulberry32(ctx.seed);
+    const prob = h('div', { class: 'arith-problem' }), entry = h('div', { class: 'arith-entry' });
+    const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3'].map(d => h('div', { 'data-resp': 'd' + d }, d));
+    keys.push(h('div', { 'data-resp': 'del' }, '⌫'), h('div', { 'data-resp': 'd0' }, '0'), h('div', { 'data-resp': 'enter', class: 'enter' }, '⏎'));
+    stage(h('div', { class: 'arith' }, h('div', { class: 'arith-left' }, prob, entry), h('div', { class: 'numpad' }, keys)));
+    const t0 = await run.wait(nextFrame());
+    const end = t0 + duration;
+    let p = null, onset = 0, typed = '', n = 0;
+    const sig = makeSignal();
+    Input.set(r => {
+      if (!p) return;
+      if (r.kind.startsWith('d') && r.kind.length === 2) { if (typed.length < 5) typed += r.kind[1]; entry.textContent = typed; }
+      else if (r.kind === 'del') { typed = typed.slice(0, -1); entry.textContent = typed; }
+      else if (r.kind === 'enter' && typed.length) sig.fire(r);
+    });
+    const endP = sleep(end - performance.now()).then(() => 'end');
+    while (performance.now() < end) {
+      p = genProblem(rng, p && p.key);
+      typed = ''; entry.textContent = '';
+      onset = await run.wait(nextFrame());
+      prob.textContent = p.a + ' ' + OPS[p.type] + ' ' + p.b + ' =';
+      const r = await run.wait(Promise.race([sig.wait(null), endP]));
+      if (r === 'end') break;
+      const given = Number(typed);
+      const tr = { trial: ++n, type: p.type, a: p.a, b: p.b, answer: p.answer, given, onset: +onset.toFixed(2), responseTime: +r.t.toFixed(2), rt: +(r.t - onset).toFixed(1), correct: given === p.answer };
+      out.trials.push(tr); ctx.onTrial && ctx.onTrial(tr);
+    }
+    p = null;
+  });
+}
+const RUNNERS = { pvt: runPVT, nback: runNback, rotation: runRotation, arithmetic: runArithmetic };
+// ===================== Baseline, z-scores, composite (section 8) =====================
+async function getEpochs(h = DBH) { const e = await db.meta('epochs', [], h); return e.length ? e : [{ start: '', date: null, reason: 'initial' }]; }
+function epochOf(s, epochs) { let e = epochs[0]; for (const x of epochs) if (s.startedAt >= x.start) e = x; return e; }
+function testValid(s, t) { return !!(s.tests && s.tests[t] && s.tests[t].valid && s.tests[t].summary); }
+function sessionValid(s) { return s.complete && TESTS.every(t => testValid(s, t)); }
+function qualifies(s, epoch, epochs) { return s.main && !s.shortened && sessionValid(s) && epochOf(s, epochs) === epoch; }
+function practiceCount(sessions, epochs, cv = CONFIG_VERSION) {
+  const ep = epochs[epochs.length - 1];
+  return sessions.filter(s => s.configVersion === cv && qualifies(s, ep, epochs)).length;
+}
+function computeBaseline(qualifying) {
+  const win = qualifying.slice(CONFIG.practiceSessions - CONFIG.baselineWindow, CONFIG.practiceSessions);
+  const measures = {};
+  MAIN.forEach(m => {
+    const v = win.map(s => s.tests[m.test].summary[m.key]).filter(x => typeof x === 'number');
+    measures[m.test] = { key: m.key, mean: Stat.mean(v), sd: Stat.sd(v), n: v.length };
+  });
+  return { sessionIds: win.map(s => s.id), measures };
+}
+// Recomputes the cached baselines list (one per epoch x CONFIG_VERSION that has finished its practice phase)
+async function refreshBaselines(sessions) {
+  const epochs = await getEpochs();
+  const out = [];
+  for (const ep of epochs) {
+    const versions = [...new Set(sessions.map(s => s.configVersion))];
+    for (const cv of versions) {
+      const q = sessions.filter(s => s.configVersion === cv && qualifies(s, ep, epochs)).sort((a, b) => a.startedAt < b.startedAt ? -1 : 1);
+      if (q.length >= CONFIG.practiceSessions) out.push(Object.assign({ configVersion: cv, epochStart: ep.start, computedAt: new Date().toISOString() }, computeBaseline(q)));
+    }
+  }
+  const old = await db.meta('baselines', []);
+  // keep computedAt stable if nothing changed
+  out.forEach(b => { const o = old.find(x => x.configVersion === b.configVersion && x.epochStart === b.epochStart && JSON.stringify(x.sessionIds) === JSON.stringify(b.sessionIds)); if (o) b.computedAt = o.computedAt; });
+  await db.setMeta('baselines', out);
+  return out;
+}
+function baselineFor(s, baselines, epochs) {
+  const ep = epochOf(s, epochs);
+  return baselines.find(b => b.epochStart === ep.start && b.configVersion === s.configVersion) || null; // version lock
+}
+function derive(s, baselines, epochs) {
+  const bl = baselineFor(s, baselines, epochs);
+  const zs = {}, valid = {};
+  TESTS.forEach(t => { valid[t] = testValid(s, t); });
+  if (!bl) return { bl: null, zs, valid, composite: null };
+  MAIN.forEach(m => {
+    const v = s.tests[m.test] && s.tests[m.test].summary ? s.tests[m.test].summary[m.key] : null;
+    zs[m.test] = valid[m.test] ? Score.z(v, bl.measures[m.test].mean, bl.measures[m.test].sd, m.dir) : null;
+  });
+  return { bl, zs, valid, composite: Score.composite(zs, valid) };
+}
+
+// ===================== Schedules (section 9) =====================
+function expEnd(e) { return addDays(e.startDate, e.nights); } // date of the session after the last night
+function assignmentFor(e, night) {
+  const i = dayNum(night) - dayNum(e.startDate);
+  return i >= 0 && i < e.assignments.length ? Object.assign({ index: i, night }, e.assignments[i]) : null;
+}
+function condLabel(e, cond) { return e.coded && !e.unblindedAt ? 'Group ' + (cond + 1) : e.conditions[cond]; }
+function shownAssignment(e, a) { return e.coded ? a.code : e.conditions[a.cond]; }
+// session on date D links to the night of D-1
+function sessionLink(s, exps) {
+  const night = addDays(s.localDate, -1);
+  for (const e of exps) { const a = assignmentFor(e, night); if (a) return { e, a }; }
+  return null;
+}
+async function activeExperiment() {
+  const exps = await db.all('schedules');
+  const today = localDate();
+  for (const e of exps) if (!e.archived && today > expEnd(e)) { e.archived = true; e.archivedAt = new Date().toISOString(); await db.put('schedules', e); }
+  return exps.find(e => !e.archived) || null;
+}
+
+// ===================== CSV / export / import (section 7) =====================
+function csvCell(v) {
+  if (v == null) return '';
+  if (typeof v === 'number' && !isFinite(v)) return '';
+  const s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function toCSV(header, rows) { return [header, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n'; }
+function parseCSV(text) { // used by self-tests
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\r') { }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+const SUMMARY_KEYS = {
+  pvt: ['validTrials', 'medianRT', 'meanInvRT', 'slow10InvRT', 'lapses', 'falseStarts', 'timeouts'],
+  nback: ['hits', 'misses', 'falseAlarms', 'correctRejections', 'hitRate', 'faRate', 'score', 'dprime', 'medianHitRT'],
+  rotation: ['trials', 'correct', 'timeouts', 'accuracy', 'medianCorrectRT', 'invEff', 'slope'],
+  arithmetic: ['correct', 'errors', 'accuracy', 'medianRT_add', 'medianRT_sub', 'medianRT_mul', 'medianRT_div']
+};
+async function buildSessionsCSV(h = DBH) {
+  const sessions = (await db.all('sessions', h)).sort((a, b) => a.id < b.id ? -1 : 1);
+  const logDef = await db.meta('logFields', null, h) || DEFAULT_LOG;
+  const baselines = await db.meta('baselines', [], h), epochs = await getEpochs(h), exps = await db.all('schedules', h);
+  const labelCount = {};
+  logDef.fields.forEach(f => labelCount[f.label] = (labelCount[f.label] || 0) + 1);
+  const logCols = logDef.fields.map(f => ({ id: f.id, name: 'log: ' + f.label + (labelCount[f.label] > 1 || f.deleted ? ' [' + f.id + (f.deleted ? ', deleted' : '') + ']' : '') }));
+  const header = ['id', 'local_date', 'start', 'end', 'app_version', 'config_version', 'logfield_version', 'user_agent', 'screen', 'pixel_ratio',
+    'alertness', 'motivation', 'phase', 'main', 'complete', 'shortened_dev', 'experiment', 'night', 'assignment', 'condition', 'followed', 'not_followed_reason'];
+  TESTS.forEach(t => { header.push(t + '_valid', t + '_reasons', t + '_frame_mean', t + '_frame_max', t + '_frames_over50'); SUMMARY_KEYS[t].forEach(k => header.push(t + '_' + k)); });
+  TESTS.forEach(t => header.push('z_' + t)); header.push('composite');
+  logCols.forEach(c => header.push(c.name));
+  const rows = sessions.map(s => {
+    const lk = sessionLink(s, exps), d = derive(s, baselines, epochs);
+    const r = [s.id, s.localDate, s.startedAt, s.endedAt, s.appVersion, s.configVersion, s.logFieldVersion, s.device && s.device.ua, s.device && s.device.screen, s.device && s.device.dpr,
+      s.checkin && s.checkin.alertness, s.checkin && s.checkin.motivation, s.phase, s.main ? 'main' : 'extra', s.complete ? 'complete' : 'incomplete', s.shortened ? 'yes' : '',
+      lk ? lk.e.name : '', lk ? lk.a.night : '', lk ? shownAssignment(lk.e, lk.a) : '', lk && (!lk.e.coded || lk.e.unblindedAt) ? lk.e.conditions[lk.a.cond] : '',
+      lk ? (lk.a.status === 'done' ? 'yes' : lk.a.status === 'not' ? 'no' : '') : '', lk ? lk.a.reason || '' : ''];
+    TESTS.forEach(t => {
+      const x = s.tests && s.tests[t];
+      r.push(x ? (x.valid ? 'yes' : 'no') : '', x ? (x.reasons || []).join('; ') : '', x && x.frames ? x.frames.mean : '', x && x.frames ? x.frames.max : '', x && x.frames ? x.frames.long : '');
+      SUMMARY_KEYS[t].forEach(k => r.push(x && x.summary ? x.summary[k] : ''));
+    });
+    TESTS.forEach(t => r.push(d.zs[t] === 'n/a' ? 'n/a' : d.zs[t]));
+    r.push(d.composite);
+    logCols.forEach(c => r.push(s.log ? s.log[c.id] : ''));
+    return r;
+  });
+  return toCSV(header, rows);
+}
+async function buildTrialsCSV(h = DBH) {
+  const trials = (await db.all('trials', h)).sort((a, b) => a.id < b.id ? -1 : 1);
+  const first = ['id', 'sessionId', 'test', 'block', 'trial'];
+  const keys = new Set(); trials.forEach(t => Object.keys(t).forEach(k => keys.add(k)));
+  const header = first.concat([...keys].filter(k => !first.includes(k)).sort());
+  return toCSV(header, trials.map(t => header.map(k => typeof t[k] === 'boolean' ? (t[k] ? 'yes' : 'no') : t[k])));
+}
+async function buildBackup(h = DBH) {
+  const stores = {};
+  for (const s of STORES) stores[s] = await db.all(s, h);
+  return { schemaVersion: SCHEMA_VERSION, app: 'cogtest', appVersion: APP_VERSION, configVersion: CONFIG_VERSION, exportedAt: new Date().toISOString(), stores };
+}
+async function exportFiles(h = DBH) {
+  const day = localDate();
+  return [
+    new File([await buildSessionsCSV(h)], 'cogtest-sessions-' + day + '.csv', { type: 'text/csv' }),
+    new File([await buildTrialsCSV(h)], 'cogtest-trials-' + day + '.csv', { type: 'text/csv' }),
+    new File([JSON.stringify(await buildBackup(h))], 'cogtest-backup-' + day + '.json', { type: 'application/json' })
+  ];
+}
+function downloadFile(f) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+// Share sheet first (Web Share with files); anything Chrome refuses to share is downloaded instead.
+async function deliver(files, { forceDownload = false } = {}) {
+  let shared = [], downloaded = [];
+  if (!forceDownload && navigator.canShare) {
+    const ok = files.filter(f => { try { return navigator.canShare({ files: [f] }); } catch (e) { return false; } });
+    if (ok.length) {
+      try { await navigator.share({ files: ok, title: 'CogTest export' }); shared = ok; }
+      catch (e) { if (e.name === 'AbortError') return { cancelled: true, shared, downloaded }; }
+    }
+  }
+  for (const f of files) if (!shared.includes(f)) { downloadFile(f); downloaded.push(f); await sleep(400); }
+  return { cancelled: false, shared, downloaded };
+}
+async function doExport(opts) {
+  const files = await exportFiles();
+  const r = await deliver(files, opts);
+  if (!r.cancelled) await db.setMeta('lastExport', new Date().toISOString());
+  return r;
+}
+function checkBackup(obj) {
+  if (!obj || typeof obj !== 'object' || obj.app !== 'cogtest' || !obj.stores) return 'Not a CogTest backup file.';
+  if (typeof obj.schemaVersion !== 'number') return 'Backup has no schema version.';
+  if (obj.schemaVersion > SCHEMA_VERSION) return 'Backup schema version ' + obj.schemaVersion + ' is newer than this app supports (' + SCHEMA_VERSION + ').';
+  for (const s of STORES) if (!Array.isArray(obj.stores[s])) return 'Backup is missing the "' + s + '" store.';
+  return null;
+}
+function backupPreview(obj) {
+  const dates = obj.stores.sessions.map(s => s.localDate).filter(Boolean).sort();
+  return { sessions: obj.stores.sessions.length, from: dates[0] || null, to: dates[dates.length - 1] || null, schedules: obj.stores.schedules.length, trials: obj.stores.trials.length };
+}
+async function importBackup(obj, mode, h = DBH) {
+  let added = 0, skipped = 0;
+  if (mode === 'replace') await db.clear(STORES, h);
+  for (const s of STORES) {
+    const keyName = s === 'meta' ? 'key' : 'id';
+    const existing = new Set(mode === 'replace' ? [] : (await db.all(s, h)).map(r => r[keyName]));
+    const toAdd = obj.stores[s].filter(r => { if (existing.has(r[keyName])) { skipped++; return false; } return true; });
+    if (toAdd.length) await db.putMany(s, toAdd, h);
+    added += toAdd.length;
+  }
+  return { added, skipped };
+}
+// ===================== UI helpers =====================
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : String(c)); }
+  return el;
+}
+const APP = () => document.getElementById('app');
+function show(node) { APP().replaceChildren(node); window.scrollTo(0, 0); }
+function page(title, ...kids) {
+  return h('div', { class: 'page' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h1', null, title), title !== 'CogTest' ? h('button', { class: 'small', onclick: () => go('home') }, '← Home') : null), ...kids);
+}
+function modal(title, body, buttons) {
+  return new Promise(res => {
+    const bg = h('div', { class: 'modal-bg' });
+    const btns = buttons.map(b => h('button', { class: b.cls || '', onclick: () => { if (b.check && !b.check()) return; bg.remove(); res(b.value); } }, b.label));
+    bg.append(h('div', { class: 'modal' }, h('h2', null, title), body, h('div', { class: 'row', style: { marginTop: '16px' } }, btns)));
+    document.body.append(bg);
+  });
+}
+const alertBox = (title, text) => modal(title, h('p', null, text), [{ label: 'OK', value: true, cls: 'primary' }]);
+const confirmBox = (title, text, yes = 'Yes', cls = 'primary') => modal(title, h('p', null, text), [{ label: 'Cancel', value: false }, { label: yes, value: true, cls }]);
+async function typedConfirm(title, text, word) {
+  const inp = h('input', { type: 'text', autocapitalize: 'characters', placeholder: 'Type ' + word });
+  const ok = await modal(title, h('div', null, h('p', null, text), h('p', null, 'Type ', h('b', null, word), ' to confirm.'), inp),
+    [{ label: 'Cancel', value: false }, { label: 'Confirm', value: true, cls: 'danger', check: () => inp.value.trim() === word }]);
+  return ok;
+}
+async function promptText(title, text, placeholder = '') {
+  const inp = h('input', { type: 'text', placeholder, style: { width: '100%' } });
+  const ok = await modal(title, h('div', null, h('p', null, text), inp), [{ label: 'Cancel', value: false }, { label: 'OK', value: true, cls: 'primary', check: () => inp.value.trim().length > 0 }]);
+  return ok ? inp.value.trim() : null;
+}
+
+// ===================== Instructions =====================
+const INSTR = {
+  pvt: {
+    full: ['Keep your eyes on the top of the screen.', 'A counter will appear at random moments and start counting up.',
+      'As soon as you see it, tap the large TAP area under your thumb (desktop: Space).',
+      'Don\'t tap before the counter appears: that counts as "Too early".', 'This lasts about 3 minutes.'],
+    short: 'Tap as soon as the counter appears.'
+  },
+  nback: {
+    full: ['Letters appear one at a time in the centre.', 'Tap MATCH (desktop: Space) when the letter is the same as the one shown TWO letters before.',
+      'Example: B, K, B → tap on the second B.', 'Don\'t tap for other letters. Only your first tap per letter counts.',
+      'There are 3 blocks of 25 letters with a 10-second break between them.'],
+    short: 'Tap MATCH when the letter matches the one 2 back.'
+  },
+  rotation: {
+    full: ['Two shapes appear side by side.', 'The right shape is either the SAME shape turned around, or a MIRROR image of it turned around.',
+      'Tap SAME (left thumb, desktop: F) or MIRROR (right thumb, desktop: J).', 'Be as quick and as accurate as you can. Each pair disappears after 7.5 seconds.'],
+    short: 'SAME (left, F) or MIRROR (right, J)?'
+  },
+  arithmetic: {
+    full: ['Solve as many problems as you can in 2 minutes.', 'Type the answer on the number pad on the right (desktop: number keys), then press ⏎ (Enter).',
+      'Use ⌫ to fix a typo before you press Enter. A wrong answer is counted and the next problem appears.'],
+    short: 'Solve as many as you can: type the answer, then ⏎.'
+  }
+};
+function instructionScreen(test, full, { practice = false } = {}) {
+  return new Promise(res => {
+    const it = INSTR[test];
+    show(h('div', { class: 'page' },
+      h('h1', null, (practice ? 'Practice: ' : '') + TEST_NAMES[test]),
+      full ? h('ul', { style: { fontSize: '22px', lineHeight: '1.5' } }, it.full.map(l => h('li', null, l))) : h('p', { style: { fontSize: '26px' } }, it.short),
+      practice ? h('p', { class: 'muted' }, 'Practice data is not saved.') : null,
+      h('button', { class: 'primary', style: { fontSize: '24px', padding: '18px 40px', marginTop: '20px' }, onclick: res }, 'Begin')));
+  });
+}
+
+// ===================== Session flow (section 4) =====================
+let IN_SESSION = false;
+function devShortOn() { return DEV && localStorage.getItem('cogtest-devshort') === '1'; }
+function saveTrial(sessionId, test, tr) {
+  const rec = Object.assign({ id: sessionId + '|' + test + '|' + (tr.block || 1) + '|' + String(tr.trial).padStart(3, '0'), sessionId, test, block: tr.block || 1 }, tr);
+  db.put('trials', rec).catch(e => console.error(e));
+}
+function scaleQuestion(title, lo, hi, loLabel, hiLabel) {
+  return new Promise(res => {
+    const btns = []; for (let i = lo; i <= hi; i++) btns.push(h('button', { onclick: () => res(i) }, String(i)));
+    show(h('div', { class: 'page' }, h('h1', null, title), h('div', { class: 'scale' }, btns),
+      h('div', { class: 'row muted', style: { justifyContent: 'space-between', marginTop: '10px' } }, h('span', null, lo + ' = ' + loLabel), h('span', null, hi + ' = ' + hiLabel))));
+  });
+}
+async function startSession() {
+  if (IN_SESSION) return;
+  IN_SESSION = true;
+  try {
+    await Device.enter();
+    const sessions = await db.all('sessions'), epochs = await getEpochs(), settings = await getSettings(), logDef = await getLogDef();
+    const today = localDate(), shortened = devShortOn();
+    const main = !shortened && !sessions.some(s => s.localDate === today && s.main && s.complete);
+    const pc = practiceCount(sessions, epochs);
+    const exps = await db.all('schedules');
+    const lk = sessionLink({ localDate: today }, exps);
+    const full = settings.instructions === 'full' || (settings.instructions === 'auto' && sessions.filter(s => !s.shortened).length < 3);
+    const s = {
+      id: new Date().toISOString(), localDate: today, startedAt: new Date().toISOString(), endedAt: null,
+      appVersion: APP_VERSION, configVersion: CONFIG_VERSION, logFieldVersion: logDef.version,
+      device: { ua: navigator.userAgent, screen: screen.width + 'x' + screen.height, viewport: innerWidth + 'x' + innerHeight, dpr: window.devicePixelRatio || 1 },
+      seed: newSeed(), checkin: {}, log: {},
+      schedule: lk ? { experimentId: lk.e.id, experiment: lk.e.name, night: lk.a.night, assignment: shownAssignment(lk.e, lk.a), cond: lk.a.cond, followed: lk.a.status || null } : null,
+      phase: pc < CONFIG.practiceSessions ? 'practice' : 'post-practice', practiceIndex: pc < CONFIG.practiceSessions ? pc + 1 : null,
+      main, complete: false, aborted: false, shortened, orientationLocked: !Device.lockFailed, tests: {}
+    };
+    await db.put('sessions', s);
+    if (!(await db.meta('firstSessionDate', null))) await db.setMeta('firstSessionDate', today);
+    s.checkin.alertness = await scaleQuestion('How alert do you feel right now?', 1, 9, 'very alert', 'very drowsy');
+    s.checkin.motivation = await scaleQuestion('How motivated are you for this session?', 1, 5, 'not at all', 'very');
+    await db.put('sessions', s);
+    const seedRng = mulberry32(s.seed);
+    const testSeeds = TESTS.map(() => Math.floor(seedRng() * 4294967296));
+    for (let i = 0; i < TESTS.length; i++) {
+      const t = TESTS[i];
+      await instructionScreen(t, full);
+      await countdownScreen(null, TEST_NAMES[t] + ' starts in', 3000);
+      s.tests[t] = { status: 'running', valid: false, reasons: ['not finished'], startedAt: new Date().toISOString() };
+      await db.put('sessions', s);
+      const { result, interrupted } = await RUNNERS[t]({ seed: testSeeds[i], hand: settings.hand, short: shortened, onTrial: tr => saveTrial(s.id, t, tr) });
+      s.tests[t] = result;
+      await db.put('sessions', s);
+      if (interrupted) {
+        const c = await modal('Test interrupted', h('p', null, TEST_NAMES[t] + ' was marked invalid (' + interrupted + '). Its data is kept.'),
+          [{ label: 'Abort session', value: 'abort', cls: 'danger' }, { label: i < 3 ? 'Continue with next test' : 'Continue', value: 'go', cls: 'primary' }]);
+        if (c === 'abort') { s.aborted = true; break; }
+        await Device.enter();
+      }
+      if (i < TESTS.length - 1) await countdownScreen(null, 'Next: ' + TEST_NAMES[TESTS[i + 1]] + ' in', shortened ? DEV_SHORT.interTestMs : CONFIG.interTestCountdownMs, 'Rest your eyes.');
+    }
+    if (!s.aborted) {
+      const exps2 = await db.all('schedules');
+      s.log = await logScreen(await getLogDef(), sessionLink(s, exps2));
+      s.logFieldVersion = (await getLogDef()).version;
+      const lk2 = sessionLink(s, await db.all('schedules'));
+      if (lk2 && s.schedule) s.schedule.followed = lk2.a.status || null;
+      s.complete = true;
+    }
+    s.endedAt = new Date().toISOString();
+    await db.put('sessions', s);
+    if (s.complete && s.main) { // only one main session per day: earlier unfinished ones become extras
+      for (const o of await db.all('sessions')) if (o.id !== s.id && o.localDate === s.localDate && o.main && !o.complete) { o.main = false; await db.put('sessions', o); }
+    }
+    await refreshBaselines(await db.all('sessions'));
+    await Device.exit();
+    IN_SESSION = false;
+    await resultsScreen(s);
+  } catch (e) {
+    console.error(e);
+    IN_SESSION = false; await Device.exit();
+    await alertBox('Error', String(e && e.message || e));
+    go('home');
+  }
+}
+
+// Daily log form (section 4 step 3 / section 11)
+function fieldInput(f, value, lk) {
+  if (f.type === 'number') return h('input', { type: 'number', inputmode: 'decimal', min: f.min, max: f.max, step: f.step || 'any', value: value != null ? value : '' });
+  if (f.type === 'time') return h('input', { type: 'time', value: value || '' });
+  if (f.type === 'text') return h('textarea', { value: value || '' });
+  if (f.type === 'yesno' || f.type === 'choice') {
+    const opts = f.type === 'yesno' ? ['yes', 'no'] : (f.options || []);
+    const wrap = h('div', { class: 'row' }); wrap.value = value != null ? value : '';
+    opts.forEach(o => { const b = h('button', { type: 'button', class: o === wrap.value ? 'on' : '', onclick: () => { wrap.value = wrap.value === o ? '' : o; [...wrap.children].forEach(c => c.classList.toggle('on', c.textContent === wrap.value)); } }, o); wrap.append(b); });
+    return wrap;
+  }
+  if (f.type === 'condition') {
+    const wrap = h('div'); wrap.value = lk ? shownAssignment(lk.e, lk.a) : '';
+    if (!lk) { wrap.append(h('div', { class: 'muted' }, 'No schedule assignment for last night.')); return wrap; }
+    wrap.append(h('div', { style: { fontSize: '22px' } }, wrap.value + '  ', h('span', { class: 'muted small' }, '(' + lk.e.name + ', night of ' + lk.a.night + ')')));
+    if (!lk.a.status) {
+      const row = h('div', { class: 'row', style: { marginTop: '8px' } }, h('span', { class: 'muted' }, 'Was it followed?'),
+        h('button', { type: 'button', class: 'small', onclick: async () => { await markAssignment(lk.e.id, lk.a.night, 'done'); row.replaceWith(h('div', { class: 'ok' }, 'Marked: done as assigned')); } }, 'Done as assigned'),
+        h('button', { type: 'button', class: 'small', onclick: async () => { const r = await promptText('Not followed', 'Short reason:'); if (r == null) return; await markAssignment(lk.e.id, lk.a.night, 'not', r); row.replaceWith(h('div', { class: 'warn' }, 'Marked: not followed (' + r + ')')); } }, 'Not followed'));
+      wrap.append(row);
+    } else wrap.append(h('div', { class: lk.a.status === 'done' ? 'ok' : 'warn' }, lk.a.status === 'done' ? 'Done as assigned' : 'Not followed: ' + (lk.a.reason || '')));
+    return wrap;
+  }
+  return h('input', { type: 'text', value: value || '' });
+}
+function logScreen(logDef, lk) {
+  return new Promise(res => {
+    const fields = logDef.fields.filter(f => !f.deleted);
+    const inputs = fields.map(f => ({ f, el: fieldInput(f, null, lk) }));
+    const err = h('div', { class: 'bad' });
+    show(page('Daily log', h('p', { class: 'muted' }, 'Testing is done. Fill in today\'s log.'),
+      inputs.map(({ f, el }) => h('div', null, h('label', null, f.label + (f.type === 'number' && (f.min != null || f.max != null) ? ' (' + (f.min ?? '') + '–' + (f.max ?? '') + ')' : '')), el)),
+      err,
+      h('button', { class: 'primary', style: { marginTop: '20px' }, onclick: () => {
+        const out = {};
+        for (const { f, el } of inputs) {
+          let v = el.value;
+          if (f.type === 'number') {
+            if (v === '') v = null; else { v = Number(v); if (!isFinite(v) || (f.min != null && f.min !== '' && v < f.min) || (f.max != null && f.max !== '' && v > f.max)) { err.textContent = f.label + ': value out of range.'; return; } }
+          }
+          out[f.id] = v === '' ? null : v;
+        }
+        res(out);
+      } }, 'Save log')));
+  });
+}
+
+// ===================== Results (section 4 step 4) =====================
+function summaryTable(test, x) {
+  if (!x) return h('p', { class: 'muted' }, 'Not run.');
+  const sm = x.summary || {};
+  const rows = SUMMARY_KEYS[test].map(k => h('tr', null, h('td', null, k), h('td', null, fmt(sm[k], k.includes('Rate') || k === 'accuracy' || k === 'score' ? 3 : 2))));
+  return h('div', null,
+    h('div', { class: x.valid ? 'ok' : 'bad' }, x.valid ? 'Valid' : 'Invalid: ' + (x.reasons || []).join('; ')),
+    x.timingFlag ? h('div', { class: 'warn' }, 'Timing problem flagged') : null,
+    (DEV && x.frames) ? h('div', { class: 'muted small' }, 'frames: mean ' + x.frames.mean + ' ms, max ' + x.frames.max + ' ms, >50 ms: ' + x.frames.long + ' of ' + x.frames.n + ' · stray touches: ' + (x.stray || []).length) : null,
+    h('table', null, rows));
+}
+async function resultsScreen(s) {
+  const baselines = await db.meta('baselines', []), epochs = await getEpochs();
+  const d = derive(s, baselines, epochs);
+  const main = id => MAIN.find(m => m.test === id);
+  show(page('Results',
+    h('p', null, s.localDate + ' · ' + (s.main ? 'main session' : 'extra session') + ' · ' + (s.complete ? 'complete' : 'incomplete') +
+      (s.main && s.phase === 'practice' && s.practiceIndex ? ' · practice ' + s.practiceIndex + ' of ' + CONFIG.practiceSessions : '') + (s.shortened ? ' · DEV short' : '')),
+    d.bl ? h('div', { class: 'card' }, h('h2', null, 'Composite: ' + (d.composite == null ? 'n/a (fewer than ' + CONFIG.minTestsForComposite + ' valid tests)' : fmt(d.composite))),
+      h('table', null, MAIN.map(m => h('tr', null, h('td', null, TEST_NAMES[m.test]), h('td', null, 'z = ' + (d.zs[m.test] === 'n/a' ? 'n/a' : fmt(d.zs[m.test]))))))) :
+      h('p', { class: 'muted' }, 'z-scores and the composite appear once the baseline exists (after ' + CONFIG.practiceSessions + ' complete, valid main sessions).'),
+    TESTS.map(t => h('div', { class: 'card' }, h('h3', null, TEST_NAMES[t] + ' · main: ' + fmt(s.tests[t] && s.tests[t].summary ? s.tests[t].summary[main(t).key] : null, 3)), summaryTable(t, s.tests[t]))),
+    h('button', { class: 'primary', onclick: () => go('home') }, 'Done')));
+}
+
+// ===================== Practice mode =====================
+async function practiceRun(test) {
+  const settings = await getSettings();
+  IN_SESSION = true;
+  await Device.enter();
+  try {
+    await instructionScreen(test, true, { practice: true });
+    await countdownScreen(null, 'Practice ' + TEST_NAMES[test] + ' starts in', 3000);
+    const { result } = await RUNNERS[test]({ practice: true, seed: newSeed(), hand: settings.hand });
+    await Device.exit();
+    show(page('Practice: ' + TEST_NAMES[test], h('p', { class: 'muted' }, 'Not saved.'), summaryTable(test, result),
+      h('div', { class: 'row', style: { marginTop: '16px' } }, h('button', { onclick: () => practiceRun(test) }, 'Again'), h('button', { class: 'primary', onclick: () => go('practice') }, 'Back'))));
+  } finally { IN_SESSION = false; await Device.exit(); }
+}
+// ===================== Router =====================
+const SCREENS = {};
+function go(name, ...args) { if (IN_SESSION && name !== 'home') return; return SCREENS[name](...args); }
+let UPDATE_REG = null, UPDATE_ACCEPTED = false;
+
+// ===================== Home =====================
+SCREENS.home = async () => {
+  const sessions = await db.all('sessions'), epochs = await getEpochs();
+  const lastExport = await db.meta('lastExport', null);
+  const pc = practiceCount(sessions, epochs);
+  const banners = [];
+  if (UPDATE_REG) banners.push(h('div', { class: 'banner info row', style: { justifyContent: 'space-between' } }, 'Update available', h('button', { class: 'primary small', onclick: applyUpdate }, 'Reload')));
+  const days = lastExport ? (Date.now() - Date.parse(lastExport)) / 86400000 : null;
+  if (sessions.length && (days == null || days > CONFIG.exportReminderDays))
+    banners.push(h('div', { class: 'banner' }, lastExport ? 'Last export was ' + Math.floor(days) + ' days ago. ' : 'You have never exported your data. ', h('a', { href: '#', onclick: e => { e.preventDefault(); go('export'); } }, 'Export now')));
+  const today = localDate();
+  const doneToday = sessions.some(s => s.localDate === today && s.main && s.complete);
+  const btn = (label, fn, cls = '') => h('button', { class: cls, onclick: fn }, label);
+  show(page('CogTest', banners,
+    h('p', { class: 'muted' }, (pc < CONFIG.practiceSessions ? 'Practice phase: ' + pc + ' of ' + CONFIG.practiceSessions + ' sessions done.' : 'Baseline ready.') +
+      (doneToday ? ' Today\'s main session is done (another one would be saved as an extra).' : '')),
+    h('div', { class: 'grid' },
+      btn('▶ Start session', startSession, 'primary'),
+      btn('Practice mode', () => go('practice')),
+      btn('Tonight', () => go('tonight')),
+      btn('History', () => go('history')),
+      btn('Schedule', () => go('schedule')),
+      btn('Export', () => go('export')),
+      btn('Import', () => go('import')),
+      btn('Settings', () => go('settings')),
+      btn('Help', () => go('help'))),
+    DEV ? h('div', { class: 'card' }, h('h3', null, 'Dev mode'),
+      h('div', { class: 'row' },
+        h('button', { class: devShortOn() ? 'on' : '', onclick: () => { localStorage.setItem('cogtest-devshort', devShortOn() ? '0' : '1'); go('home'); } }, 'Short tests: ' + (devShortOn() ? 'ON' : 'off')),
+        h('button', { onclick: () => go('selftest') }, 'Run self-tests'))) : null,
+    h('p', { class: 'muted small', style: { marginTop: '30px' } }, 'v' + APP_VERSION + ' · config ' + CONFIG_VERSION + (DEV ? ' · dev' : ''))));
+};
+
+SCREENS.practice = () => show(page('Practice mode', h('p', { class: 'muted' }, 'A short version of one test. Nothing is saved.'),
+  h('div', { class: 'grid' }, TESTS.map(t => h('button', { onclick: () => practiceRun(t) }, TEST_NAMES[t])))));
+
+SCREENS.help = () => show(page('Help',
+  h('h3', null, 'Daily routine'), h('p', null, 'Do one session per day, ideally at the same time. Hold the phone in landscape with both hands. A session is a check-in, four tests (about 12 minutes), and a short daily log.'),
+  h('h3', null, 'Practice and baseline'), h('p', null, 'The first ' + CONFIG.practiceSessions + ' complete, valid main sessions are the practice phase. The last ' + CONFIG.baselineWindow + ' of them form your baseline. After that, results show z-scores (higher is always better) and a composite score.'),
+  h('h3', null, 'Valid tests'), h('p', null, 'Switching apps, pulling down notifications or locking the screen during a test marks that test invalid. Only the first session each day is the main session; others are saved as extras.'),
+  h('h3', null, 'Schedule'), h('p', null, 'Create an experiment in Schedule. Each night has an assigned condition; mark it on the Tonight screen. The session on a given day is linked to the previous night.'),
+  h('h3', null, 'Your data'), h('p', null, 'Everything is stored only on this phone. Export regularly: it creates sessions.csv, trials.csv and backup.json. Import accepts backup.json.'),
+  h('h3', null, 'Offline'), h('p', null, 'After installing (Chrome menu → Install app / Add to Home screen) and opening once online, the app works in airplane mode.'),
+  h('h3', null, 'Desktop keys'), h('p', null, 'Space: PVT and 2-back. F / J: Same / Mirror. Number keys, Backspace and Enter: arithmetic.')));
+
+// ===================== Tonight =====================
+async function markAssignment(expId, night, status, reason) {
+  const e = await db.get('schedules', expId); const i = dayNum(night) - dayNum(e.startDate);
+  Object.assign(e.assignments[i], { status, reason: reason || null, markedAt: new Date().toISOString() });
+  await db.put('schedules', e);
+}
+SCREENS.tonight = async () => {
+  const e = await activeExperiment(), today = localDate();
+  if (!e) return show(page('Tonight', h('p', null, 'No active experiment. Create one in Schedule.'), h('button', { onclick: () => go('schedule') }, 'Schedule')));
+  const a = assignmentFor(e, today);
+  if (!a) return show(page('Tonight', h('p', null, e.name + ': no assignment tonight (' + (today < e.startDate ? 'starts ' + e.startDate : 'ended') + ').')));
+  const status = a.status === 'done' ? h('p', { class: 'ok' }, 'Marked: done as assigned') : a.status === 'not' ? h('p', { class: 'warn' }, 'Marked: not followed (' + a.reason + ')') : null;
+  show(page('Tonight', h('p', { class: 'muted' }, e.name + ' · night ' + (a.index + 1) + ' of ' + e.nights + ' · ' + today),
+    h('div', { class: 'card', style: { fontSize: '40px', textAlign: 'center', padding: '30px' } }, shownAssignment(e, a)),
+    status,
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', onclick: async () => { await markAssignment(e.id, today, 'done'); go('tonight'); } }, 'Done as assigned'),
+      h('button', { onclick: async () => { const r = await promptText('Not followed', 'Short reason:'); if (r == null) return; await markAssignment(e.id, today, 'not', r); go('tonight'); } }, 'Not followed'))));
+};
+
+// ===================== Schedule =====================
+function keyCSV(e) { return toCSV(['night', 'code', 'condition'], e.assignments.map((a, i) => [addDays(e.startDate, i), a.code, e.conditions[a.cond]])); }
+SCREENS.schedule = async () => {
+  const e = await activeExperiment();
+  const archived = (await db.all('schedules')).filter(x => x.archived);
+  if (e) {
+    const today = localDate();
+    show(page('Schedule',
+      h('div', { class: 'card' }, h('h2', null, e.name),
+        h('p', null, 'Conditions: ' + (e.coded && !e.unblindedAt ? '(hidden, coded mode)' : e.conditions.join(', '))),
+        h('p', null, e.nights + ' nights from ' + e.startDate + ' · block size ' + e.blockSize + ' · seed ' + e.seed + (e.coded ? ' · coded' + (e.unblindedAt ? ', unblinded ' + e.unblindedAt.slice(0, 10) : '') : '')),
+        h('div', { class: 'row' },
+          e.coded && !e.unblindedAt ? h('button', { onclick: async () => {
+            if (!(await confirmBox('Unblind?', 'This reveals which code is which condition. The time of unblinding is recorded.', 'Unblind', 'danger'))) return;
+            e.unblindedAt = new Date().toISOString(); await db.put('schedules', e); go('schedule'); } }, 'Unblind') : null,
+          h('button', { class: 'danger', onclick: async () => {
+            if (!(await confirmBox('End experiment?', 'It will be archived and stay visible in History. You can then create a new one.', 'End and archive', 'danger'))) return;
+            e.archived = true; e.archivedAt = new Date().toISOString(); await db.put('schedules', e); go('schedule'); } }, 'End and archive'))),
+      h('table', null, h('tr', null, h('th', null, 'Night'), h('th', null, 'Assignment'), h('th', null, 'Status')),
+        e.assignments.map((a, i) => { const n = addDays(e.startDate, i); return h('tr', { style: n === today ? { background: '#1a2733' } : null }, h('td', null, n), h('td', null, e.coded ? a.code + (e.unblindedAt ? ' = ' + e.conditions[a.cond] : '') : e.conditions[a.cond]), h('td', null, a.status === 'done' ? '✓ done' : a.status === 'not' ? '✗ ' + (a.reason || '') : '')); }))));
+    return;
+  }
+  // creation form
+  const name = h('input', { type: 'text', placeholder: 'e.g. Magnesium test', style: { width: '100%' } });
+  const condBox = h('div');
+  const addCond = (v = '') => { if (condBox.children.length >= 4) return; condBox.append(h('div', { class: 'row', style: { margin: '6px 0' } }, h('input', { type: 'text', value: v, placeholder: 'Condition label' }), h('button', { type: 'button', class: 'small', onclick: ev => { if (condBox.children.length > 2) ev.target.parentElement.remove(); } }, '✕'))); };
+  addCond('A'); addCond('B');
+  const nights = h('input', { type: 'number', value: 28, min: 2, inputmode: 'numeric' });
+  const start = h('input', { type: 'date', value: localDate() });
+  const block = h('input', { type: 'number', value: 4, min: 2, inputmode: 'numeric' });
+  const coded = h('input', { type: 'checkbox' });
+  const err = h('div', { class: 'bad' });
+  show(page('Schedule', h('h2', null, 'New experiment'),
+    h('label', null, 'Name'), name,
+    h('label', null, 'Conditions (2–4)'), condBox, h('button', { type: 'button', class: 'small', onclick: () => addCond() }, '+ Add condition'),
+    h('label', null, 'Number of nights'), nights,
+    h('label', null, 'Start date (first night)'), start,
+    h('label', null, 'Block size (multiple of the number of conditions)'), block,
+    h('label', null, h('span', null, coded, ' Coded mode (shows only codes like "Packet 07")')),
+    err,
+    h('button', { class: 'primary', style: { marginTop: '16px' }, onclick: async () => {
+      const conds = [...condBox.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
+      const n = parseInt(nights.value, 10), bs = parseInt(block.value, 10);
+      if (!name.value.trim()) return err.textContent = 'Enter a name.';
+      if (conds.length < 2 || conds.length > 4) return err.textContent = 'Enter 2–4 condition labels.';
+      if (new Set(conds).size !== conds.length) return err.textContent = 'Condition labels must differ.';
+      if (!(n >= 2)) return err.textContent = 'Enter the number of nights.';
+      if (!start.value) return err.textContent = 'Pick a start date.';
+      if (!(bs >= conds.length) || bs % conds.length) return err.textContent = 'Block size must be a multiple of ' + conds.length + '.';
+      const seed = newSeed();
+      const ex = { id: 'exp-' + new Date().toISOString(), name: name.value.trim(), conditions: conds, nights: n, startDate: start.value, blockSize: bs, coded: coded.checked, seed,
+        assignments: genSchedule({ conditions: conds, nights: n, blockSize: bs, seed }), createdAt: new Date().toISOString(), archived: false, unblindedAt: null, keyShownAt: null };
+      if (ex.coded) {
+        ex.keyShownAt = new Date().toISOString();
+        await db.put('schedules', ex);
+        const f = new File([keyCSV(ex)], 'key.csv', { type: 'text/csv' });
+        await modal('Code key (shown once)', h('div', null, h('p', { class: 'warn' }, 'Give this to the person preparing the packets. After you close this, the key is hidden until you unblind.'),
+          h('table', null, h('tr', null, h('th', null, 'Night'), h('th', null, 'Code'), h('th', null, 'Condition')), ex.assignments.map((a, i) => h('tr', null, h('td', null, addDays(ex.startDate, i)), h('td', null, a.code), h('td', null, conds[a.cond])))),
+          h('button', { style: { marginTop: '10px' }, onclick: () => deliver([f]) }, 'Share / download key.csv')), [{ label: 'Close and hide key', value: true, cls: 'primary' }]);
+      } else await db.put('schedules', ex);
+      go('schedule');
+    } }, 'Create experiment'),
+    archived.length ? h('div', null, h('h2', null, 'Archived'), archived.map(x => h('p', null, x.name + ' (' + x.startDate + ', ' + x.nights + ' nights) · see History'))) : null));
+};
+
+// ===================== Export / Import =====================
+SCREENS.export = async () => {
+  const last = await db.meta('lastExport', null), msg = h('div');
+  const run = async force => {
+    msg.textContent = 'Preparing…';
+    try {
+      const r = await doExport({ forceDownload: force });
+      msg.textContent = r.cancelled ? 'Cancelled.' : 'Done. ' + (r.shared.length ? 'Shared: ' + r.shared.map(f => f.name).join(', ') + '. ' : '') + (r.downloaded.length ? 'Downloaded: ' + r.downloaded.map(f => f.name).join(', ') + '.' : '');
+    } catch (e) { msg.textContent = 'Export failed: ' + e.message; }
+  };
+  show(page('Export', h('p', null, 'Creates sessions.csv, trials.csv and backup.json. Files go to Android\'s share menu; anything the share menu does not accept (usually the .json) is saved to Downloads.'),
+    h('p', { class: 'muted' }, 'Last export: ' + (last ? new Date(last).toLocaleString() : 'never')),
+    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => run(false) }, 'Export via share menu'), h('button', { onclick: () => run(true) }, 'Download all three')), msg));
+};
+SCREENS.import = () => {
+  const file = h('input', { type: 'file', accept: '.json,application/json' }), out = h('div');
+  file.addEventListener('change', async () => {
+    out.replaceChildren();
+    let obj; try { obj = JSON.parse(await file.files[0].text()); } catch (e) { return out.append(h('p', { class: 'bad' }, 'Could not read the file as JSON.')); }
+    const bad = checkBackup(obj); if (bad) return out.append(h('p', { class: 'bad' }, bad));
+    const p = backupPreview(obj);
+    out.append(h('div', { class: 'card' }, h('p', null, 'Schema version ' + obj.schemaVersion + ' · exported ' + (obj.exportedAt || '?')),
+      h('p', null, p.sessions + ' sessions' + (p.from ? ' from ' + p.from + ' to ' + p.to : '') + ' · ' + p.trials + ' trials · ' + p.schedules + ' schedules'),
+      h('div', { class: 'row' },
+        h('button', { class: 'primary', onclick: async () => { const r = await importBackup(obj, 'merge'); await refreshBaselines(await db.all('sessions')); out.replaceChildren(h('p', { class: 'ok' }, 'Merged: ' + r.added + ' records added, ' + r.skipped + ' already present (skipped).')); } }, 'Merge (default)'),
+        h('button', { class: 'danger', onclick: async () => {
+          if (!(await typedConfirm('Replace all data?', 'Your current data will first be exported (downloaded), then deleted and replaced by this backup.', 'REPLACE'))) return;
+          await doExport({ forceDownload: true });
+          const r = await importBackup(obj, 'replace'); await refreshBaselines(await db.all('sessions'));
+          out.replaceChildren(h('p', { class: 'ok' }, 'Replaced. ' + r.added + ' records imported.')); } }, 'Replace'))));
+  });
+  show(page('Import', h('p', null, 'Choose a backup.json file exported by this app.'), file, out));
+};
+
+// ===================== Settings =====================
+SCREENS.settings = async () => {
+  const st = await getSettings(), logDef = await getLogDef();
+  const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null;
+  const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null;
+  const save = async patch => { await db.setMeta('settings', Object.assign(st, patch)); go('settings'); };
+  const opt = (cur, val, label, key) => h('button', { class: cur === val ? 'on' : '', onclick: () => save({ [key]: val }) }, label);
+  const epochs = await getEpochs();
+  show(page('Settings',
+    h('h2', null, 'Dominant hand'), h('div', { class: 'row' }, opt(st.hand, 'left', 'Left', 'hand'), opt(st.hand, 'right', 'Right', 'hand')),
+    h('h2', null, 'Instruction screens'), h('div', { class: 'row' }, opt(st.instructions, 'auto', 'Full for first 3 sessions', 'instructions'), opt(st.instructions, 'full', 'Always full', 'instructions'), opt(st.instructions, 'short', 'Always short', 'instructions')),
+    h('h2', null, 'Daily log fields'), h('p', { class: 'muted small' }, 'Field list version ' + logDef.version), logEditor(logDef),
+    h('h2', null, 'Storage'),
+    h('p', null, 'Persistent storage: ', persisted == null ? 'not supported' : persisted ? h('span', { class: 'ok' }, 'granted') : h('span', { class: 'warn' }, 'not granted '),
+      persisted === false ? h('button', { class: 'small', onclick: async () => { await navigator.storage.persist(); go('settings'); } }, 'Ask again') : null),
+    h('p', null, 'Storage used: ' + (est ? (est.usage / 1024).toFixed(0) + ' KB of ' + (est.quota / 1048576).toFixed(0) + ' MB available' : 'unknown')),
+    h('h2', null, 'Baseline'),
+    h('p', { class: 'muted small' }, epochs.length > 1 ? 'Re-baselines: ' + epochs.slice(1).map(e => e.date + ' (' + e.reason + ')').join('; ') : 'No re-baseline yet.'),
+    h('button', { onclick: async () => {
+      const r = await promptText('Re-baseline', 'Starts a new practice phase of ' + CONFIG.practiceSessions + ' sessions. Old data is kept. Reason (e.g. new phone):');
+      if (r == null) return;
+      if (!(await confirmBox('Start new practice phase?', 'Reason: ' + r, 'Re-baseline', 'danger'))) return;
+      const eps = await db.meta('epochs', []);
+      eps.push({ start: new Date().toISOString(), date: localDate(), reason: r });
+      await db.setMeta('epochs', eps); await refreshBaselines(await db.all('sessions')); go('settings');
+    } }, 'Re-baseline…'),
+    h('h2', null, 'Delete all data'),
+    h('button', { class: 'danger', onclick: async () => {
+      const ex = await modal('Export first?', h('p', null, 'Do you want to export your data before deleting it?'), [{ label: 'Cancel', value: 'cancel' }, { label: 'Skip export', value: 'skip' }, { label: 'Export first', value: 'export', cls: 'primary' }]);
+      if (ex === 'cancel') return;
+      if (ex === 'export') await doExport({ forceDownload: true });
+      if (!(await typedConfirm('Delete all data?', 'This removes every session, trial, schedule and setting from this phone.', 'DELETE'))) return;
+      await db.clear(); await db.setMeta('persistAsked', true); go('home');
+    } }, 'Delete all data…'),
+    h('p', { class: 'muted small', style: { marginTop: '30px' } }, 'App ' + APP_VERSION + ' · config ' + CONFIG_VERSION + ' · backup schema ' + SCHEMA_VERSION)));
+};
+const FIELD_TYPES = { number: 'Number', yesno: 'Yes/no', time: 'Time', choice: 'Choice list', text: 'Text', condition: 'Condition (from schedule)' };
+function logEditor(logDef) {
+  const saveDef = async () => { logDef.version++; await db.setMeta('logFields', logDef); go('settings'); };
+  const visible = logDef.fields.filter(f => !f.deleted);
+  const move = async (f, d) => {
+    const vi = visible.indexOf(f), other = visible[vi + d]; if (!other) return;
+    const a = logDef.fields.indexOf(f), b = logDef.fields.indexOf(other);
+    [logDef.fields[a], logDef.fields[b]] = [logDef.fields[b], logDef.fields[a]]; await saveDef();
+  };
+  return h('div', null,
+    visible.map((f, i) => h('div', { class: 'row card', style: { justifyContent: 'space-between' } },
+      h('span', null, h('b', null, f.label), ' ', h('span', { class: 'muted small' }, FIELD_TYPES[f.type] + (f.type === 'number' ? ' ' + (f.min ?? '') + '–' + (f.max ?? '') + ' step ' + (f.step ?? 'any') : '') + (f.type === 'choice' ? ': ' + (f.options || []).join(' / ') : ''))),
+      h('span', { class: 'row' },
+        h('button', { class: 'small', disabled: i === 0, onclick: () => move(f, -1) }, '↑'),
+        h('button', { class: 'small', disabled: i === visible.length - 1, onclick: () => move(f, 1) }, '↓'),
+        h('button', { class: 'small', onclick: async () => { const r = await fieldDialog(f); if (r) { Object.assign(f, r); await saveDef(); } } }, 'Edit'),
+        h('button', { class: 'small danger', onclick: async () => { if (await confirmBox('Delete field?', '"' + f.label + '" will be hidden from new sessions. Its old data is kept.', 'Delete', 'danger')) { f.deleted = true; f.deletedAt = new Date().toISOString(); await saveDef(); } } }, '✕')))),
+    h('button', { onclick: async () => { const r = await fieldDialog(null); if (r) { logDef.fields.push(Object.assign({ id: 'f' + Date.now().toString(36) }, r)); await saveDef(); } } }, '+ Add field'));
+}
+async function fieldDialog(f) {
+  f = f || { label: '', type: 'number' };
+  const label = h('input', { type: 'text', value: f.label, style: { width: '100%' } });
+  const type = h('select', null, Object.entries(FIELD_TYPES).map(([k, v]) => h('option', { value: k, selected: k === f.type }, v)));
+  const min = h('input', { type: 'number', value: f.min ?? '', placeholder: 'min' }), max = h('input', { type: 'number', value: f.max ?? '', placeholder: 'max' }), step = h('input', { type: 'number', value: f.step ?? '', placeholder: 'step' });
+  const opts = h('textarea', { value: (f.options || []).join('\n'), placeholder: 'One option per line' });
+  const numBox = h('div', null, h('label', null, 'Min / max / step'), h('div', { class: 'row' }, min, max, step));
+  const optBox = h('div', null, h('label', null, 'Options'), opts);
+  const sync = () => { numBox.style.display = type.value === 'number' ? '' : 'none'; optBox.style.display = type.value === 'choice' ? '' : 'none'; };
+  type.addEventListener('change', sync); sync();
+  const ok = await modal(f.id ? 'Edit field' : 'New field', h('div', null, h('label', null, 'Label'), label, h('label', null, 'Type'), type, numBox, optBox),
+    [{ label: 'Cancel', value: false }, { label: 'Save', value: true, cls: 'primary', check: () => label.value.trim() && (type.value !== 'choice' || opts.value.trim()) }]);
+  if (!ok) return null;
+  const num = v => v === '' ? null : Number(v);
+  const r = { label: label.value.trim(), type: type.value };
+  if (r.type === 'number') Object.assign(r, { min: num(min.value), max: num(max.value), step: num(step.value) });
+  if (r.type === 'choice') r.options = opts.value.split('\n').map(s => s.trim()).filter(Boolean);
+  return r;
+}
+// ===================== History, charts, comparison (section 10) =====================
+const PALETTE = ['#4fc3f7', '#ffb74d', '#81c784', '#f06292'];
+const PRACTICE_GREY = '#8a8a8a', DEFAULT_PT = '#e0e0e0';
+const MEASURES = [{ id: 'composite', label: 'Composite (z)', test: null, get: (s, d) => d.composite }]
+  .concat(MAIN.map(m => ({ id: 'z_' + m.test, label: 'z: ' + TEST_NAMES[m.test], test: m.test, get: (s, d) => typeof d.zs[m.test] === 'number' ? d.zs[m.test] : null })))
+  .concat(MAIN.map(m => ({ id: m.test + '.' + m.key, label: m.label + ' (main)', test: m.test, get: s => s.tests[m.test] && s.tests[m.test].summary ? s.tests[m.test].summary[m.key] : null })))
+  .concat(TESTS.flatMap(t => SUMMARY_KEYS[t].filter(k => !MAIN.some(m => m.test === t && m.key === k)).map(k => ({ id: t + '.' + k, label: TEST_NAMES[t] + ': ' + k, test: t, get: s => s.tests[t] && s.tests[t].summary ? s.tests[t].summary[k] : null }))));
+function pointUsable(s, m) { return s.main && s.complete && !s.shortened && (m.test ? testValid(s, m.test) : true); }
+
+function drawChart(cv, pts, yLabel) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 300;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  g.fillStyle = '#0b0d12'; g.fillRect(0, 0, W, H);
+  const L = 56, R = 12, T = 14, B = 34;
+  if (!pts.length) { g.fillStyle = '#888'; g.font = '16px sans-serif'; g.fillText('No data yet', L, H / 2); return; }
+  let x0 = Math.min(...pts.map(p => p.x)), x1 = Math.max(...pts.map(p => p.x));
+  let y0 = Math.min(...pts.map(p => p.y)), y1 = Math.max(...pts.map(p => p.y));
+  if (x0 === x1) { x0 -= 1; x1 += 1; }
+  if (y0 === y1) { y0 -= 1; y1 += 1; }
+  const padY = (y1 - y0) * 0.08; y0 -= padY; y1 += padY;
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.strokeStyle = '#333'; g.fillStyle = '#aaa'; g.font = '12px sans-serif'; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const v = y0 + (y1 - y0) * i / 4, y = Y(v);
+    g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke();
+    g.fillText(Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2), 4, y + 4);
+  }
+  const dateOf = n => { const d = new Date(n * 86400000); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); };
+  g.fillText(dateOf(Math.round(x0)), L, H - 10);
+  const lastLbl = dateOf(Math.round(x1)); g.fillText(lastLbl, W - R - g.measureText(lastLbl).width, H - 10);
+  const solid = pts.filter(p => !p.hollow).sort((a, b) => a.x - b.x);
+  g.strokeStyle = '#555'; g.lineWidth = 1.5; g.beginPath();
+  solid.forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); g.stroke();
+  for (const p of pts) {
+    g.beginPath(); g.arc(X(p.x), Y(p.y), 5, 0, Math.PI * 2);
+    if (p.hollow) { g.strokeStyle = p.color; g.lineWidth = 2; g.stroke(); } else { g.fillStyle = p.color; g.fill(); }
+  }
+  if (y0 < 0 && y1 > 0 && /z/.test(yLabel)) { g.strokeStyle = '#777'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); g.setLineDash([]); }
+}
+
+SCREENS.history = async (sel = {}) => {
+  const sessions = (await db.all('sessions')).sort((a, b) => a.id < b.id ? -1 : 1);
+  const exps = await db.all('schedules'), baselines = await db.meta('baselines', []), epochs = await getEpochs();
+  const derived = new Map(sessions.map(s => [s.id, derive(s, baselines, epochs)]));
+  const mId = sel.measure || (baselines.length ? 'composite' : 'pvt.meanInvRT'), eId = sel.exp != null ? sel.exp : (exps.find(e => !e.archived) || exps[exps.length - 1] || {}).id || '';
+  const m = MEASURES.find(x => x.id === mId) || MEASURES[0];
+  const e = exps.find(x => x.id === eId) || null;
+  const pts = [];
+  for (const s of sessions) {
+    const y = m.get(s, derived.get(s.id));
+    if (typeof y !== 'number' || !isFinite(y)) continue;
+    let color = DEFAULT_PT;
+    if (s.phase === 'practice') color = PRACTICE_GREY;
+    else if (e) { const lk = sessionLink(s, [e]); if (lk) color = PALETTE[lk.a.cond]; }
+    pts.push({ x: dayNum(s.localDate) + (s.main ? 0 : 0.15), y, color, hollow: !pointUsable(s, m) });
+  }
+  const mSel = h('select', { onchange: ev => go('history', { measure: ev.target.value, exp: eId }) }, MEASURES.map(x => h('option', { value: x.id, selected: x.id === mId }, x.label)));
+  const eSel = h('select', { onchange: ev => go('history', { measure: mId, exp: ev.target.value }) }, h('option', { value: '' }, '(no experiment)'), exps.map(x => h('option', { value: x.id, selected: x.id === eId }, x.name + (x.archived ? ' (archived)' : ''))));
+  const cv = h('canvas', { style: { width: '100%', display: 'block' } });
+  const legend = h('div', { class: 'legend small' },
+    h('span', null, h('i', { class: 'dot', style: { background: PRACTICE_GREY } }), 'practice'),
+    e ? e.conditions.map((c, i) => h('span', null, h('i', { class: 'dot', style: { background: PALETTE[i] } }), condLabel(e, i))) : h('span', null, h('i', { class: 'dot', style: { background: DEFAULT_PT } }), 'session'),
+    h('span', null, h('i', { class: 'dot', style: { border: '2px solid #ccc', width: '8px', height: '8px' } }), 'invalid / extra / incomplete (excluded)'));
+  show(page('History',
+    h('div', { class: 'row' }, mSel, eSel),
+    h('div', { class: 'chart-wrap card' }, cv, legend),
+    exps.length ? h('div', null, h('h2', null, 'Experiments'), exps.map(x => h('div', { class: 'list-item', onclick: () => go('compare', x.id) }, x.name + ' · ' + x.startDate + ' · ' + x.nights + ' nights' + (x.archived ? ' · archived' : ' · active') + ' →'))) : null,
+    h('h2', null, 'Sessions (' + sessions.length + ')'),
+    sessions.slice().reverse().map(s => {
+      const d = derived.get(s.id);
+      return h('div', { class: 'list-item', onclick: () => go('session', s.id) },
+        h('b', null, s.localDate), ' ', new Date(s.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), ' · ',
+        [s.main ? 'main' : 'extra', s.complete ? null : 'incomplete', s.phase === 'practice' ? 'practice' : null, s.shortened ? 'dev-short' : null, TESTS.some(t => s.tests[t] && !s.tests[t].valid) ? 'has invalid test' : null].filter(Boolean).join(', '),
+        d.composite != null ? ' · composite ' + fmt(d.composite) : '');
+    })));
+  requestAnimationFrame(() => drawChart(cv, pts, m.label));
+};
+
+SCREENS.session = async id => {
+  const s = await db.get('sessions', id), logDef = await getLogDef(), exps = await db.all('schedules');
+  const d = derive(s, await db.meta('baselines', []), await getEpochs());
+  const lk = sessionLink(s, exps);
+  show(page('Session ' + s.localDate,
+    h('table', null, [
+      ['Started', new Date(s.startedAt).toLocaleString()], ['Ended', s.endedAt ? new Date(s.endedAt).toLocaleString() : '–'],
+      ['Type', (s.main ? 'main' : 'extra') + ', ' + (s.complete ? 'complete' : 'incomplete') + (s.aborted ? ' (aborted)' : '') + (s.shortened ? ', dev-short' : '')],
+      ['Phase', s.phase + (s.practiceIndex ? ' (' + s.practiceIndex + ')' : '')],
+      ['Alertness / motivation', fmt(s.checkin && s.checkin.alertness) + ' / ' + fmt(s.checkin && s.checkin.motivation)],
+      ['Schedule', lk ? lk.e.name + ', night ' + lk.a.night + ': ' + shownAssignment(lk.e, lk.a) + (lk.e.coded && lk.e.unblindedAt ? ' = ' + lk.e.conditions[lk.a.cond] : '') + (lk.a.status ? ' (' + (lk.a.status === 'done' ? 'followed' : 'not followed: ' + lk.a.reason) + ')' : ' (not marked)') : '–'],
+      ['Composite', d.bl ? fmt(d.composite) : 'no baseline'],
+      ['Versions', 'app ' + s.appVersion + ', config ' + s.configVersion + ', log fields ' + s.logFieldVersion],
+      ['Device', (s.device && s.device.screen) + ' @' + (s.device && s.device.dpr) + 'x']
+    ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', null, b)))),
+    h('h2', null, 'Daily log'),
+    h('table', null, logDef.fields.filter(f => s.log && f.id in s.log).map(f => h('tr', null, h('td', null, f.label + (f.deleted ? ' (deleted field)' : '')), h('td', null, fmt(s.log[f.id]))))),
+    TESTS.map(t => h('div', { class: 'card' }, h('h3', null, TEST_NAMES[t] + (d.bl && d.zs[t] != null ? ' · z = ' + (d.zs[t] === 'n/a' ? 'n/a' : fmt(d.zs[t])) : '')), summaryTable(t, s.tests[t]))),
+    h('button', { onclick: () => go('history') }, '← History')));
+};
+
+function compareExperiment(e, sessions, baselines, epochs) {
+  const rows = [];
+  let excluded = 0;
+  for (const s of sessions) {
+    if (!s.main || !s.complete || s.shortened) continue;
+    const lk = sessionLink(s, [e]); if (!lk) continue;
+    if (lk.a.status === 'not') { excluded++; continue; }
+    rows.push({ s, cond: lk.a.cond, day: dayNum(s.localDate), d: derive(s, baselines, epochs) });
+  }
+  const bl = (rows.find(r => r.d.bl) || {}).d ? (rows.find(r => r.d.bl).d.bl) : null;
+  const K = e.conditions.length;
+  const measures = [{ id: 'composite', label: 'Composite (z)', get: r => r.d.composite, sd: () => 1, dir: 1 }]
+    .concat(MAIN.map(m => ({ id: m.test, label: m.label, get: r => testValid(r.s, m.test) ? r.s.tests[m.test].summary[m.key] : null, sd: () => bl ? bl.measures[m.test].sd : null, dir: m.dir })));
+  const day0 = rows.length ? Math.min(...rows.map(r => r.day)) : 0;
+  const result = measures.map(m => {
+    const have = rows.filter(r => typeof m.get(r) === 'number');
+    const groups = Array.from({ length: K }, (_, k) => have.filter(r => r.cond === k).map(m.get));
+    const per = groups.map(g => ({ n: g.length, mean: Stat.mean(g), sd: Stat.sd(g) }));
+    let coefs = null;
+    if (have.length > K + 1) coefs = Stat.ols(have.map(r => [1, ...Array.from({ length: K - 1 }, (_, k) => r.cond === k + 1 ? 1 : 0), r.day - day0]), have.map(m.get));
+    const diffs = [];
+    for (let k = 1; k < K; k++) {
+      const w = Stat.welch(groups[0], groups[k]);
+      const sd = m.sd();
+      diffs.push({ k, welch: w, sdUnits: w && sd ? m.dir * w.diff / sd : null, trend: coefs ? coefs[k] : null });
+    }
+    return { m, per, diffs };
+  });
+  return { rows, excluded, result, bl };
+}
+SCREENS.compare = async id => {
+  const e = await db.get('schedules', id);
+  const today = localDate(), ended = today >= expEnd(e);
+  if (!ended && !e.peekedAt) {
+    return show(page('Comparison: ' + e.name, h('p', null, 'Results are hidden until the experiment ends on ' + expEnd(e) + '.'),
+      h('button', { onclick: async () => {
+        if (!(await confirmBox('Show early?', 'Looking at results before the end makes it tempting to stop at a lucky moment, which biases the result. Show anyway?', 'Show early', 'danger'))) return;
+        e.peekedAt = new Date().toISOString(); await db.put('schedules', e); go('compare', id); } }, 'Show early…')));
+  }
+  const sessions = await db.all('sessions');
+  const c = compareExperiment(e, sessions, await db.meta('baselines', []), await getEpochs());
+  const L = k => condLabel(e, k);
+  show(page('Comparison: ' + e.name,
+    e.peekedAt && !ended ? h('div', { class: 'banner' }, 'Viewed early (' + e.peekedAt.slice(0, 10) + '). The experiment is still running.') : null,
+    e.coded && !e.unblindedAt ? h('p', { class: 'muted' }, 'Coded experiment: condition names are hidden until you unblind it in Schedule.') : null,
+    h('p', { class: 'muted small' }, c.rows.length + ' main, complete sessions linked' + (c.excluded ? ', ' + c.excluded + ' excluded (assignment not followed)' : '') + '. Invalid tests are left out of each measure. Differences are ' + L(1) + (e.conditions.length > 2 ? ' (etc.)' : '') + ' minus ' + L(0) + '.'),
+    c.result.map(({ m, per, diffs }) => h('div', { class: 'card' }, h('h3', null, m.label + (m.dir < 0 ? ' (lower is better)' : '')),
+      h('table', null, h('tr', null, h('th', null, 'Condition'), h('th', null, 'n'), h('th', null, 'Mean'), h('th', null, 'SD')),
+        per.map((p, k) => h('tr', null, h('td', null, h('i', { class: 'dot', style: { background: PALETTE[k] } }), L(k)), h('td', null, p.n), h('td', null, fmt(p.mean, 3)), h('td', null, fmt(p.sd, 3))))),
+      h('table', { style: { marginTop: '8px' } }, h('tr', null, h('th', null, 'Difference'), h('th', null, 'Diff [95% CI, Welch]'), h('th', null, 'In baseline SDs (+ = better)'), h('th', null, 'Trend-adjusted')),
+        diffs.map(x => h('tr', null, h('td', null, L(x.k) + ' − ' + L(0)), h('td', null, x.welch ? fmt(x.welch.diff, 3) + ' [' + fmt(x.welch.lo, 3) + ', ' + fmt(x.welch.hi, 3) + ']' : 'needs ≥2 per group'),
+          h('td', null, fmt(x.sdUnits, 2)), h('td', null, fmt(x.trend, 3))))))),
+    h('button', { onclick: () => go('history') }, '← History')));
+};
+// ===================== Self-tests (section 13, dev mode) =====================
+const near = (a, b, tol = 1e-6) => a != null && b != null && Math.abs(a - b) <= tol;
+function deleteDB(name) { return new Promise(r => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = () => r(); }); }
+const SELFTESTS = [
+  ['Same seed → same 2-back sequences, shapes, schedules', () => {
+    const a = genNbackBlock(12345), b = genNbackBlock(12345), c = genNbackBlock(12346);
+    if (JSON.stringify(a) !== JSON.stringify(b)) return '2-back differs';
+    if (JSON.stringify(a.seq) === JSON.stringify(c.seq)) return '2-back ignores seed';
+    if (Poly.key(Poly.generate(777)) !== Poly.key(Poly.generate(777))) return 'shape differs';
+    if (JSON.stringify(rotationTrialList(99, 48)) !== JSON.stringify(rotationTrialList(99, 48))) return 'rotation trial list differs';
+    const sp = { conditions: ['A', 'B', 'C'], nights: 30, blockSize: 6, seed: 4242 };
+    if (JSON.stringify(genSchedule(sp)) !== JSON.stringify(genSchedule(sp))) return 'schedule differs';
+    return null;
+  }],
+  ['1,000 2-back blocks follow the sequence rules', () => {
+    for (let i = 0; i < 1000; i++) { const s = newSeed(), b = genNbackBlock(s); const e = checkNbackBlock(b, 25, 7); if (e) return 'seed ' + s + ': ' + e; }
+    const p = genNbackBlock(5, 10, 3); return checkNbackBlock(p, 10, 3);
+  }],
+  ['1,000 shapes follow the shape rules', () => {
+    const kinds = new Set();
+    for (let i = 0; i < 1000; i++) {
+      const s = newSeed(), c = Poly.generate(s);
+      if (c.length !== 6 || !Poly.connected(c)) return 'seed ' + s + ': not 6 connected cells';
+      const k0 = Poly.key(c); let r = c; const rots = [k0];
+      for (let j = 1; j < 4; j++) { r = Poly.rot90(r); if (Poly.key(r) === k0) return 'seed ' + s + ': rotational symmetry'; rots.push(Poly.key(r)); }
+      if (rots.includes(Poly.key(Poly.mirror(c)))) return 'seed ' + s + ': mirror equals rotation';
+      kinds.add([...rots].sort()[0]);
+    }
+    return { ok: true, note: kinds.size + ' distinct shapes (up to rotation) seen' };
+  }],
+  ['Rotate / mirror on hand-checked shapes', () => {
+    const L = [[0, 0], [0, 1], [0, 2], [1, 2]];
+    if (Poly.key(Poly.rot90(L)) !== '0,0;0,1;1,0;2,0') return 'rot90 wrong: ' + Poly.key(Poly.rot90(L));
+    if (Poly.key(Poly.mirror(L)) !== '0,2;1,0;1,1;1,2') return 'mirror wrong: ' + Poly.key(Poly.mirror(L));
+    if (Poly.key(Poly.rot90(Poly.rot90(Poly.rot90(Poly.rot90(L))))) !== Poly.key(L)) return '4×90° is not identity';
+    if (!Poly.reject([[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]])) return '2×3 rectangle not rejected';
+    if (!Poly.reject([[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5]])) return 'straight line not rejected';
+    if (!Poly.reject([[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [3, 1]])) return 'U shape (mirror-symmetric) not rejected';
+    if (Poly.reject([[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 4]])) return 'asymmetric chiral shape wrongly rejected';
+    return null;
+  }],
+  ['Scoring functions match hand calculations', () => {
+    const errs = [];
+    const chk = (name, got, exp, tol = 1e-6) => { if (!(exp === null ? got === null : near(got, exp, tol))) errs.push(name + ': got ' + got + ', expected ' + exp); };
+    chk('median odd', Stat.median([5, 1, 3]), 3); chk('median even', Stat.median([4, 1, 3, 2]), 2.5);
+    const pvt = Score.pvt([{ rt: 200 }, { rt: 250 }, { rt: 400 }, { rt: 500 }, { falseStart: true, rt: null }, { timeout: true, rt: null }].map(t => Object.assign({ falseStart: false, timeout: false }, t)));
+    chk('PVT median', pvt.medianRT, 325); chk('PVT mean 1/RT', pvt.meanInvRT, 3.375); chk('PVT slowest 10%', pvt.slow10InvRT, 2);
+    chk('PVT lapses', pvt.lapses, 2); chk('PVT false starts', pvt.falseStarts, 1); chk('PVT timeouts', pvt.timeouts, 1);
+    chk('d′', Score.dprime(3, 0, 0, 3), 2.300698, 1e-5);
+    const nb = Score.nback([...Array(6)].map(() => ({ outcome: 'hit', rt: 500 })).concat([{ outcome: 'miss' }, { outcome: 'fa', rt: 400 }, { outcome: 'fa', rt: 300 }], [...Array(8)].map(() => ({ outcome: 'cr' }))));
+    chk('2-back hit rate', nb.hitRate, 6 / 7); chk('2-back FA rate', nb.faRate, 0.2); chk('2-back score', nb.score, 6 / 7 - 0.2);
+    chk('2-back d′', nb.dprime, Stat.normInv(6.5 / 8) - Stat.normInv(2.5 / 11)); chk('normInv(0.875)', Stat.normInv(0.875), 1.150349, 1e-5);
+    const rot = Score.rotation([[0, 1000], [60, 1300], [120, 1600], [180, 1900]].map(([a, rt]) => ({ angDiff: a, rt, correct: true })).concat([{ angDiff: 0, correct: false, timeout: true }]));
+    chk('rotation accuracy', rot.accuracy, 0.8); chk('rotation median correct RT', rot.medianCorrectRT, 1450); chk('inverse efficiency', rot.invEff, 1450 / 0.8); chk('rotation slope', rot.slope, 5);
+    const ar = Score.arithmetic([{ type: 'add', rt: 2000, correct: true }, { type: 'add', rt: 3000, correct: true }, { type: 'mul', rt: 4000, correct: false }]);
+    chk('arith correct', ar.correct, 2); chk('arith errors', ar.errors, 1); chk('arith median add', ar.medianRT_add, 2500);
+    chk('z up', Score.z(12, 10, 2, 1), 1); chk('z flipped', Score.z(12, 10, 2, -1), -1);
+    if (Score.z(5, 5, 0, 1) !== 'n/a') errs.push('z with SD 0 should be n/a');
+    chk('composite', Score.composite({ pvt: 1, nback: -1, rotation: 0.5, arithmetic: 3 }, { pvt: true, nback: true, rotation: true, arithmetic: false }), 0.5 / 3);
+    chk('composite <3 valid', Score.composite({ pvt: 1, nback: 1, rotation: 1, arithmetic: 1 }, { pvt: true, nback: true, rotation: false, arithmetic: false }), null);
+    const w = Stat.welch([1, 2, 3, 4, 5], [3, 4, 5, 6, 7]);
+    chk('Welch diff', w.diff, 2); chk('Welch df', w.df, 8); chk('Welch lo', w.lo, 2 - 2.306); chk('Welch hi', w.hi, 2 + 2.306);
+    chk('t crit df 40', Stat.tcrit(40), 1.96);
+    const X = [], y = []; for (let d = 0; d < 12; d++) { const c = d % 2; X.push([1, c, d]); y.push(2 + 3 * c + 0.5 * d); }
+    const b = Stat.ols(X, y); chk('trend fit condition', b[1], 3, 1e-9); chk('trend fit day', b[2], 0.5, 1e-9);
+    const bl = computeBaseline(Array.from({ length: 21 }, (_, i) => ({ id: 's' + i, tests: { pvt: { summary: { meanInvRT: i } }, nback: { summary: { score: 1 } }, rotation: { summary: { invEff: i * 2 } }, arithmetic: { summary: { correct: 10 } } } })));
+    chk('baseline mean (last 10 of 21)', bl.measures.pvt.mean, 15.5); chk('baseline SD', bl.measures.pvt.sd, Stat.sd([11, 12, 13, 14, 15, 16, 17, 18, 19, 20])); chk('baseline SD 0', bl.measures.nback.sd, 0);
+    const sch = genSchedule({ conditions: ['A', 'B'], nights: 8, blockSize: 4, seed: 1 });
+    for (let k = 0; k < 8; k += 4) { const c = sch.slice(k, k + 4).filter(a => a.cond === 0).length; if (c !== 2) errs.push('schedule block not balanced'); }
+    return errs.length ? errs.join('\n') : null;
+  }],
+  ['CSV quoting (commas, quotes, line breaks)', () => {
+    const vals = ['plain', 'a,b', 'say "hi"', 'line1\nline2', 'crlf\r\nx', '', 'ünïcødé ✓'];
+    const csv = toCSV(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7'], [vals]);
+    if (csvCell('a,b') !== '"a,b"' || csvCell('say "hi"') !== '"say ""hi"""' || csvCell('x\ny') !== '"x\ny"') return 'quoting wrong';
+    const back = parseCSV(csv);
+    if (back.length !== 2) return 'row count ' + back.length;
+    const exp = vals;
+    if (JSON.stringify(back[1]) !== JSON.stringify(exp)) return 'round trip mismatch: ' + JSON.stringify(back[1]);
+    return null;
+  }],
+  ['backup.json export → import into empty DB is identical', async () => {
+    const A = 'cogtest_selftest_a', B = 'cogtest_selftest_b';
+    await deleteDB(A); await deleteDB(B);
+    const ha = await openDB(A), hb = await openDB(B);
+    try {
+      await db.putMany('sessions', [{ id: '2026-01-01T08:00:00.000Z', localDate: '2026-01-01', log: { notes: 'a, "quoted"\nnote' }, tests: { pvt: { valid: true, summary: { meanInvRT: 3.2 } } } }, { id: '2026-01-02T08:00:00.000Z', localDate: '2026-01-02', main: false }], ha);
+      await db.putMany('trials', [{ id: 'x|pvt|1|001', sessionId: 'x', test: 'pvt', block: 1, trial: 1, rt: 301.2, falseStart: false }], ha);
+      await db.putMany('schedules', [{ id: 'exp-1', name: 'E', conditions: ['A', 'B'], assignments: genSchedule({ conditions: ['A', 'B'], nights: 4, blockSize: 2, seed: 3 }) }], ha);
+      await db.setMeta('settings', { hand: 'left', instructions: 'auto' }, ha); await db.setMeta('lastExport', null, ha);
+      const bk = JSON.parse(JSON.stringify(await buildBackup(ha)));
+      const bad = checkBackup(bk); if (bad) return bad;
+      await importBackup(bk, 'merge', hb);
+      const a = await buildBackup(ha), b = await buildBackup(hb);
+      if (JSON.stringify(a.stores) !== JSON.stringify(b.stores)) return 'databases differ';
+      const again = await importBackup(bk, 'merge', hb);
+      if (again.added !== 0) return 'merge re-added existing records';
+      if (!checkBackup(Object.assign({}, bk, { schemaVersion: 99 }))) return 'newer schema not refused';
+      return null;
+    } finally { ha.close(); hb.close(); await deleteDB(A); await deleteDB(B); }
+  }],
+  ['Simulated responder: PVT RTs within one frame of 300 ms', async () => {
+    const { result, trials } = await runPVT({ sim: 300, durationMs: 22000, seed: 2024, hand: 'right' });
+    const fr = Math.max(1000 / 60, result.frames.mean || 0);
+    const rts = trials.filter(t => t.rt != null).map(t => t.rt);
+    if (rts.length < 3) return 'too few trials: ' + rts.length;
+    const bad = rts.filter(r => Math.abs(r - 300) > fr);
+    const note = rts.length + ' RTs: ' + rts.map(r => r.toFixed(1)).join(', ') + ' (frame ' + fr.toFixed(1) + ' ms; frame mean ' + result.frames.mean + ' ms)';
+    return bad.length ? 'out of tolerance. ' + note : { ok: true, note };
+  }],
+  ['Simulated responder: 2-back and rotation (all correct)', async () => {
+    const nb = await runNback({ sim: 300, practice: true, seed: 77, hand: 'right' });
+    if (nb.result.summary.hits !== 3 || nb.result.summary.falseAlarms !== 0) return '2-back: ' + JSON.stringify(nb.result.summary);
+    const badRT = nb.trials.filter(t => t.outcome === 'hit' && Math.abs(t.rt - 300) > 17);
+    if (badRT.length) return '2-back RT off: ' + badRT.map(t => t.rt).join(',');
+    const ro = await runRotation({ sim: 300, practice: true, seed: 78 });
+    if (ro.result.summary.accuracy !== 1) return 'rotation: ' + JSON.stringify(ro.result.summary);
+    return { ok: true, note: '2-back hit RTs ' + nb.trials.filter(t => t.outcome === 'hit').map(t => t.rt).join(', ') + '; rotation RTs ' + ro.trials.map(t => t.rt).join(', ') };
+  }]
+];
+async function runSelfTests(onUpdate) {
+  const results = [];
+  for (const [name, fn] of SELFTESTS) {
+    let r; const t0 = performance.now();
+    try { r = await fn(); } catch (e) { r = 'exception: ' + (e && e.stack || e); }
+    const ok = r == null || (typeof r === 'object' && r.ok);
+    results.push({ name, ok, detail: ok ? (r && r.note) || '' : String(r), ms: Math.round(performance.now() - t0) });
+    onUpdate && onUpdate(results);
+  }
+  return results;
+}
+SCREENS.selftest = async () => {
+  if (!DEV) return go('home');
+  const box = h('div');
+  const render = rs => box.replaceChildren(h('table', null, rs.map(r => h('tr', null, h('td', { class: r.ok ? 'ok' : 'bad' }, r.ok ? 'PASS' : 'FAIL'), h('td', null, r.name, h('div', { class: 'muted small', style: { whiteSpace: 'pre-wrap' } }, r.detail)), h('td', { class: 'muted small' }, r.ms + ' ms')))));
+  show(page('Self-tests', h('p', { class: 'muted' }, 'Running… the simulated responder tests take over the screen for about 40 s.'), box));
+  IN_SESSION = true;
+  let rs;
+  try { rs = await runSelfTests(render); } finally { IN_SESSION = false; }
+  const passed = rs.filter(r => r.ok).length;
+  window.__selftest = rs;
+  show(page('Self-tests', h('h2', { class: passed === rs.length ? 'ok' : 'bad' }, passed + ' of ' + rs.length + ' passed'), box, h('button', { onclick: () => go('selftest') }, 'Run again')));
+  render(rs);
+};
+
+// ===================== Boot, service worker, updates =====================
+function applyUpdate() {
+  if (!UPDATE_REG || !UPDATE_REG.waiting) return location.reload();
+  UPDATE_ACCEPTED = true; UPDATE_REG.waiting.postMessage('skipWaiting');
+}
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const found = () => { UPDATE_REG = reg; if (!IN_SESSION && document.querySelector('.page h1') && document.querySelector('.page h1').textContent === 'CogTest') go('home'); };
+    if (reg.waiting && navigator.serviceWorker.controller) found();
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      nw && nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) found(); });
+    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !IN_SESSION) reg.update().catch(() => { }); });
+  }).catch(e => console.warn('SW registration failed', e));
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (UPDATE_ACCEPTED) location.reload(); });
+}
+// Android back button: don't leave the app during a session
+history.pushState({ cogtest: 1 }, '');
+window.addEventListener('popstate', () => { history.pushState({ cogtest: 1 }, ''); if (!IN_SESSION) go('home'); });
+
+async function boot() {
+  try { DBH = await openDB(); }
+  catch (e) { show(page('CogTest', h('p', { class: 'bad' }, 'Could not open the database: ' + e.message))); return; }
+  if (!(await db.meta('persistAsked', false))) {
+    let granted = null;
+    try { if (navigator.storage && navigator.storage.persist) granted = await navigator.storage.persist(); } catch (e) { }
+    await db.setMeta('persistAsked', true); await db.setMeta('persistResult', granted);
+  }
+  if (!(await db.meta('settings', null))) await db.setMeta('settings', Object.assign({}, DEFAULT_SETTINGS));
+  if (!(await db.meta('logFields', null))) await db.setMeta('logFields', JSON.parse(JSON.stringify(DEFAULT_LOG)));
+  await activeExperiment();
+  await refreshBaselines(await db.all('sessions'));
+  go(DEV && QS.get('selftest') === '1' ? 'selftest' : 'home');
+  registerSW();
+}
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>CogTest</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#f2f2f2;font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:18px;overscroll-behavior:none}
+body{-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:#fff;background:#262a33;border:2px solid #444b57;border-radius:12px;padding:14px 18px;min-height:52px;cursor:pointer}
+button:disabled{opacity:.4}
+button.primary{background:#1565c0;border-color:#1e88e5}
+button.danger{background:#7f1d1d;border-color:#b91c1c}
+button.on{background:#2e7d32;border-color:#43a047}
+button.small{min-height:40px;padding:8px 12px;font-size:16px}
+input,select,textarea{font:inherit;background:#111;color:#fff;border:2px solid #444b57;border-radius:10px;padding:10px;max-width:100%}
+textarea{width:100%;min-height:80px}
+label{display:block;margin:12px 0 6px;color:#bbb}
+h1{font-size:30px;margin:8px 0 12px}h2{font-size:24px;margin:18px 0 8px}h3{font-size:20px;margin:14px 0 6px}
+a{color:#64b5f6}
+.page{max-width:1000px;margin:0 auto;padding:16px 16px 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:#9aa0a6}.small{font-size:15px}
+.banner{background:#4a3b00;border:2px solid #b8860b;border-radius:12px;padding:12px;margin:8px 0}
+.banner.info{background:#0d2f4f;border-color:#1e88e5}
+.card{background:#14171c;border:1px solid #333;border-radius:12px;padding:12px;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:16px}
+td,th{border-bottom:1px solid #333;padding:6px 8px;text-align:left;vertical-align:top}
+.ok{color:#66bb6a}.bad{color:#ef5350}.warn{color:#ffb74d}
+.list-item{padding:12px;border-bottom:1px solid #333;cursor:pointer}
+.scale{display:flex;gap:8px;flex-wrap:wrap}.scale button{min-width:64px;font-size:24px}
+/* full-screen test surface */
+.stage{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.center-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+.big{font-size:min(30vh,160px);font-weight:700;line-height:1}
+.pvt-counter{position:absolute;top:6vh;left:0;right:0;text-align:center;font-size:min(22vh,140px);font-weight:700;color:#ffeb3b;font-variant-numeric:tabular-nums}
+.pvt-msg{position:absolute;top:6vh;left:0;right:0;text-align:center;font-size:min(14vh,80px);font-weight:700;color:#ff8a80}
+.tap-area{position:absolute;bottom:3vh;width:46vw;height:58vh;border:3px solid #3a4150;border-radius:24px;background:#0b0d12;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:28px}
+.tap-area.right{right:2vw}.tap-area.left{left:2vw}
+.nback-letter{position:absolute;top:8vh;left:0;right:0;text-align:center;font-size:min(36vh,220px);font-weight:700;color:#fff}
+.rot-btn{position:absolute;bottom:3vh;width:22vw;height:24vh;font-size:30px;font-weight:700;border-radius:20px}
+.rot-btn.l{left:2vw}.rot-btn.r{right:2vw}
+canvas.full{position:absolute;inset:0;width:100%;height:100%}
+.arith{position:absolute;inset:0;display:flex}
+.arith-left{flex:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.arith-problem{font-size:min(16vh,96px);font-weight:700;font-variant-numeric:tabular-nums}
+.arith-entry{font-size:min(14vh,84px);min-width:4ch;border-bottom:4px solid #666;text-align:center;color:#ffeb3b;margin-top:2vh;min-height:1.2em;font-variant-numeric:tabular-nums}
+.numpad{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:1.4vh;padding:2vh}
+.numpad div{display:flex;align-items:center;justify-content:center;background:#20242c;border:2px solid #3a4150;border-radius:14px;font-size:min(9vh,48px);font-weight:600}
+.numpad div.enter{background:#1b5e20;border-color:#2e7d32}
+.devstat{position:fixed;left:4px;top:4px;font-size:12px;color:#0f0;z-index:50;pointer-events:none;font-family:monospace}
+#rotate{display:none;position:fixed;inset:0;background:#000;z-index:100;align-items:center;justify-content:center;font-size:28px;text-align:center;padding:30px}
+@media (orientation:portrait){body.need-rotate #rotate{display:flex}}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#181b21;border:2px solid #444;border-radius:16px;padding:18px;max-width:640px;width:100%;max-height:92vh;overflow:auto}
+.chart-wrap{position:relative;width:100%}
+.legend span{display:inline-block;margin-right:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="rotate">Rotate your phone to landscape</div>
+<script>

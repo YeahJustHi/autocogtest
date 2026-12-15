@@ -1,0 +1,11 @@
+# Only needed if you host on GitLab Pages instead of GitHub Pages.
+pages:
+  stage: deploy
+  script:
+    - mkdir -p public
+    - cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png public/
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
