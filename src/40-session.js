@@ -221,6 +221,15 @@ function summaryTable(test, x) {
 async function resultsScreen(s) {
   const baselines = await db.meta('baselines', []), epochs = await getEpochs();
   const d = derive(s, baselines, epochs);
+  // change vs the average of up to 7 previous main sessions (same config version, valid test)
+  const prev = (await db.all('sessions')).filter(o => o.id < s.id && o.main && o.complete && !o.shortened && o.configVersion === s.configVersion).sort((a, b) => a.id < b.id ? 1 : -1);
+  const vsRecent = t => {
+    const m = MAIN.find(x => x.test === t), cur = testValid(s, t) ? s.tests[t].summary[m.key] : null;
+    const vals = prev.filter(o => testValid(o, t)).slice(0, 7).map(o => o.tests[t].summary[m.key]).filter(v => typeof v === 'number');
+    if (cur == null || vals.length < 2) return null;
+    const avg = Stat.mean(vals), diff = cur - avg, better = m.dir * diff > 0;
+    return h('span', { class: better ? 'ok' : 'warn', style: { fontSize: '16px' } }, '  ' + (diff >= 0 ? '+' : '') + fmt(diff, 3) + ' vs your last ' + vals.length + ' (' + (better ? 'better' : 'worse') + ')');
+  };
   const main = id => MAIN.find(m => m.test === id);
   show(page('Results',
     h('p', null, s.localDate + ' · ' + (s.main ? 'main session' : 'extra session') + ' · ' + (s.complete ? 'complete' : 'incomplete') +
@@ -228,8 +237,8 @@ async function resultsScreen(s) {
     d.bl ? h('div', { class: 'card' }, h('h2', null, 'Composite: ' + (d.composite == null ? 'n/a (fewer than ' + CONFIG.minTestsForComposite + ' valid tests)' : fmt(d.composite))),
       h('table', null, MAIN.map(m => h('tr', null, h('td', null, TEST_NAMES[m.test]), h('td', null, 'z = ' + (d.zs[m.test] === 'n/a' ? 'n/a' : fmt(d.zs[m.test]))))))) :
       h('p', { class: 'muted' }, 'z-scores and the composite appear once the baseline exists (after ' + CONFIG.practiceSessions + ' complete, valid main sessions).'),
-    TESTS.map(t => h('div', { class: 'card' }, h('h3', null, TEST_NAMES[t] + ' · main: ' + fmt(s.tests[t] && s.tests[t].summary ? s.tests[t].summary[main(t).key] : null, 3)), summaryTable(t, s.tests[t]))),
-    h('button', { class: 'primary', onclick: () => go('home') }, 'Done')));
+    TESTS.map(t => h('div', { class: 'card' }, h('h3', null, TEST_NAMES[t] + ' · main: ' + fmt(s.tests[t] && s.tests[t].summary ? s.tests[t].summary[main(t).key] : null, 3), vsRecent(t)), summaryTable(t, s.tests[t]))),
+    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => go('home') }, 'Done'), h('button', { onclick: () => go('training') }, 'Train now →'))));
 }
 
 // ===================== Practice mode =====================

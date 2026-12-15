@@ -12,6 +12,9 @@ A personal daily cognitive test app (PVT, 2-back, mental rotation, arithmetic) t
 - `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` – PWA files.
 - `src/` – the same code split into parts for editing. Run `./build.sh` after changing anything in `src/`.
 
+## Training
+The Training screen has adaptive skill drills for maths and physics: mental arithmetic, fractions, algebra (linear equations, expanding, quadratic roots, 2×2 systems), matrices (determinants, matrix × vector, matrix × matrix up to 3×3), calculus (derivatives at a point, definite integrals), orders of magnitude (scientific notation) and the unit circle. Each drill moves up a level after 3 correct answers in a row and down after 2 wrong. Training is stored separately (`training.csv` in exports) and never affects the morning test's baseline.
+
 ## Dev mode
 Add `?dev=1` to the address: shows frame timing, a "Short tests" switch, and **Run self-tests** (section 13 of the spec).
 

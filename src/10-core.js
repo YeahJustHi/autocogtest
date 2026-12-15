@@ -1,6 +1,6 @@
 'use strict';
 // ===================== CONFIG (section 12) =====================
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.1.0";
 const CONFIG_VERSION = 1;
 const CONFIG = {
   practiceSessions: 21,
@@ -19,7 +19,7 @@ const CONFIG = {
   timing: { frameWarnMeanMs: 20, longFrameMs: 50 },
   practiceMode: { pvtTrials: 5, nbackTrials: 10, rotationTrials: 6, arithmeticMs: 30000 }
 };
-const SCHEMA_VERSION = 1;          // backup.json schema
+const SCHEMA_VERSION = 2;          // backup.json schema (2 adds the training store)
 const DB_NAME = 'cogtest';
 const TESTS = ['pvt', 'nback', 'rotation', 'arithmetic'];
 const TEST_NAMES = { pvt: 'PVT', nback: '2-back', rotation: 'Mental rotation', arithmetic: 'Arithmetic' };
@@ -300,16 +300,17 @@ function genSchedule({ conditions, nights, blockSize, seed }) {
 // ===================== IndexedDB =====================
 function idbReq(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 function txDone(t) { return new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error); }); }
-const STORES = ['sessions', 'trials', 'schedules', 'meta'];
+const STORES = ['sessions', 'trials', 'schedules', 'meta', 'training'];
 function openDB(name = DB_NAME) {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(name, 1);
+    const r = indexedDB.open(name, 2);
     r.onupgradeneeded = () => {
-      const d = r.result;
-      d.createObjectStore('sessions', { keyPath: 'id' });
-      d.createObjectStore('trials', { keyPath: 'id' }).createIndex('sessionId', 'sessionId');
-      d.createObjectStore('schedules', { keyPath: 'id' });
-      d.createObjectStore('meta', { keyPath: 'key' });
+      const d = r.result, has = n => d.objectStoreNames.contains(n);
+      if (!has('sessions')) d.createObjectStore('sessions', { keyPath: 'id' });
+      if (!has('trials')) d.createObjectStore('trials', { keyPath: 'id' }).createIndex('sessionId', 'sessionId');
+      if (!has('schedules')) d.createObjectStore('schedules', { keyPath: 'id' });
+      if (!has('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+      if (!has('training')) d.createObjectStore('training', { keyPath: 'id' });
     };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });

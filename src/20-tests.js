@@ -39,7 +39,7 @@ document.addEventListener('pointerdown', e => {
   if (!el) { Input.stray.push({ t: Math.round(e.timeStamp), x: Math.round(e.clientX), y: Math.round(e.clientY) }); return; }
   Input.handler({ kind: el.dataset.resp, t: e.timeStamp, src: e.pointerType || 'synthetic' });
 }, { capture: true, passive: false });
-const KEYMAP = { ' ': 'tap', 'f': 'same', 'F': 'same', 'j': 'mirror', 'J': 'mirror', 'Enter': 'enter', 'Backspace': 'del', 'Delete': 'del' };
+const KEYMAP = { ' ': 'tap', 'f': 'same', 'F': 'same', 'j': 'mirror', 'J': 'mirror', 'Enter': 'enter', 'Backspace': 'del', 'Delete': 'del', '-': 'neg', 'Escape': 'quit' };
 document.addEventListener('keydown', e => {
   if (!Input.handler || e.repeat) return;
   let kind = KEYMAP[e.key];

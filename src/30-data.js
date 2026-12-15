@@ -146,6 +146,7 @@ async function exportFiles(h = DBH) {
   return [
     new File([await buildSessionsCSV(h)], 'cogtest-sessions-' + day + '.csv', { type: 'text/csv' }),
     new File([await buildTrialsCSV(h)], 'cogtest-trials-' + day + '.csv', { type: 'text/csv' }),
+    new File([await buildTrainingCSV(h)], 'cogtest-training-' + day + '.csv', { type: 'text/csv' }),
     new File([JSON.stringify(await buildBackup(h))], 'cogtest-backup-' + day + '.json', { type: 'application/json' })
   ];
 }
@@ -177,12 +178,12 @@ function checkBackup(obj) {
   if (!obj || typeof obj !== 'object' || obj.app !== 'cogtest' || !obj.stores) return 'Not a CogTest backup file.';
   if (typeof obj.schemaVersion !== 'number') return 'Backup has no schema version.';
   if (obj.schemaVersion > SCHEMA_VERSION) return 'Backup schema version ' + obj.schemaVersion + ' is newer than this app supports (' + SCHEMA_VERSION + ').';
-  for (const s of STORES) if (!Array.isArray(obj.stores[s])) return 'Backup is missing the "' + s + '" store.';
+  for (const s of STORES) if (!Array.isArray(obj.stores[s]) && !(s === 'training' && obj.schemaVersion < 2)) return 'Backup is missing the "' + s + '" store.';
   return null;
 }
 function backupPreview(obj) {
   const dates = obj.stores.sessions.map(s => s.localDate).filter(Boolean).sort();
-  return { sessions: obj.stores.sessions.length, from: dates[0] || null, to: dates[dates.length - 1] || null, schedules: obj.stores.schedules.length, trials: obj.stores.trials.length };
+  return { sessions: obj.stores.sessions.length, from: dates[0] || null, to: dates[dates.length - 1] || null, schedules: obj.stores.schedules.length, trials: obj.stores.trials.length, training: (obj.stores.training || []).length };
 }
 async function importBackup(obj, mode, h = DBH) {
   let added = 0, skipped = 0;
@@ -190,7 +191,7 @@ async function importBackup(obj, mode, h = DBH) {
   for (const s of STORES) {
     const keyName = s === 'meta' ? 'key' : 'id';
     const existing = new Set(mode === 'replace' ? [] : (await db.all(s, h)).map(r => r[keyName]));
-    const toAdd = obj.stores[s].filter(r => { if (existing.has(r[keyName])) { skipped++; return false; } return true; });
+    const toAdd = (obj.stores[s] || []).filter(r => { if (existing.has(r[keyName])) { skipped++; return false; } return true; });
     if (toAdd.length) await db.putMany(s, toAdd, h);
     added += toAdd.length;
   }

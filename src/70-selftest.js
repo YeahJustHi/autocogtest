@@ -87,6 +87,7 @@ const SELFTESTS = [
       await db.putMany('sessions', [{ id: '2026-01-01T08:00:00.000Z', localDate: '2026-01-01', log: { notes: 'a, "quoted"\nnote' }, tests: { pvt: { valid: true, summary: { meanInvRT: 3.2 } } } }, { id: '2026-01-02T08:00:00.000Z', localDate: '2026-01-02', main: false }], ha);
       await db.putMany('trials', [{ id: 'x|pvt|1|001', sessionId: 'x', test: 'pvt', block: 1, trial: 1, rt: 301.2, falseStart: false }], ha);
       await db.putMany('schedules', [{ id: 'exp-1', name: 'E', conditions: ['A', 'B'], assignments: genSchedule({ conditions: ['A', 'B'], nights: 4, blockSize: 2, seed: 3 }) }], ha);
+      await db.putMany('training', [{ id: 't1', drill: 'algebra', items: [{ prompt: 'x, "y"', correct: true }] }], ha);
       await db.setMeta('settings', { hand: 'left', instructions: 'auto' }, ha); await db.setMeta('lastExport', null, ha);
       const bk = JSON.parse(JSON.stringify(await buildBackup(ha)));
       const bad = checkBackup(bk); if (bad) return bad;
@@ -98,6 +99,79 @@ const SELFTESTS = [
       if (!checkBackup(Object.assign({}, bk, { schemaVersion: 99 }))) return 'newer schema not refused';
       return null;
     } finally { ha.close(); hb.close(); await deleteDB(A); await deleteDB(B); }
+  }],
+  ['Training drills: 1,000 problems per level have correct answers (checked independently)', () => {
+    const SUPR = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
+    const SUBR = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₋': '-' };
+    const toJS = str => str.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/[⁰-⁹²³¹]/g, c => '^' + SUPR[c])
+      .replace(/([xy])\^(\d)/g, '($1**$2)').replace(/\)\^(\d)/g, ')**$1').replace(/(\d+)\^(\d)/g, '($1**$2)').replace(/(\d)\s*([xy(])/g, '$1*$2').replace(/\)\s*\(/g, ')*(');
+    const fx = (expr, vars) => Function(...Object.keys(vars), 'return ' + toJS(expr))(...Object.values(vars));
+    const rhsOf = t => t.split('=')[1].trim(), lhsOf = t => t.split('=')[0].trim();
+    const fBody = t => t.replace(/^f\(x\) = /, '');
+    const unexact = v => { if (v === 'undefined') return Infinity; const sg = v.startsWith('−') ? -1 : 1; const a = v.replace('−', ''); return sg * ({ '0': 0, '1/2': 0.5, '√2/2': Math.SQRT2 / 2, '√3/2': Math.sqrt(3) / 2, '1': 1, '√3': Math.sqrt(3), '√3/3': Math.sqrt(3) / 3 }[a]); };
+    const errs = [];
+    for (const id of DRILL_IDS) for (let L = 1; L <= DRILLS[id].levels; L++) {
+      const rng = mulberry32(1000 * L + id.length);
+      for (let i = 0; i < 1000 && errs.length < 5; i++) {
+        const p = DRILLS[id].gen(L, rng), A = p.answer, P = p.parts, fail = m => errs.push(id + ' L' + L + ': ' + m + ' | ' + JSON.stringify(P) + ' ans ' + JSON.stringify(A || p.choices[p.answerIdx]));
+        if (A && !A.every(Number.isInteger)) { fail('non-integer answer'); continue; }
+        if (id === 'arith') { if (fx(lhsOf(P[0]), {}) !== A[0]) fail('wrong'); }
+        else if (id === 'fractions') { const v = fx(lhsOf(P[0]).replace(/(−?\d+)\/(\d+)/g, '($1/$2)'), {}); if (Math.abs(v - A[0] / A[1]) > 1e-9 || A[1] <= 0 || gcd(A[0], A[1]) !== 1) fail('wrong'); }
+        else if (id === 'algebra') {
+          if (L <= 2) { if (Math.abs(fx(lhsOf(P[0]), { x: A[0] }) - fx(rhsOf(P[0]), { x: A[0] })) > 1e-9) fail('x does not solve'); }
+          else if (L === 3) { for (const x of [-2, 1, 3]) if (fx(P[0], { x }) !== x * x + A[0] * x + A[1]) { fail('expansion'); break; } }
+          else if (L === 4) { for (const x of [-2, 1, 3]) if (fx(P[0], { x }) !== A[0] * x * x + A[1] * x + A[2]) { fail('expansion'); break; } }
+          else if (L === 5) { if (A[0] > A[1] || fx(lhsOf(P[0]), { x: A[0] }) !== 0 || fx(lhsOf(P[0]), { x: A[1] }) !== 0) fail('roots'); }
+          else for (const e of P) if (fx(lhsOf(e), { x: A[0], y: A[1] }) !== fx(rhsOf(e), {})) fail('system');
+        }
+        else if (id === 'matrices') {
+          const M = P.filter(x => x.mat).map(x => x.mat);
+          if (P[0] === 'det') {
+            const m = M[0]; let d;
+            if (m.length === 2) d = m[0][0] * m[1][1] - m[1][0] * m[0][1];
+            else d = m[2][0] * (m[0][1] * m[1][2] - m[1][1] * m[0][2]) - m[2][1] * (m[0][0] * m[1][2] - m[1][0] * m[0][2]) + m[2][2] * (m[0][0] * m[1][1] - m[1][0] * m[0][1]); // expansion along the last row
+            if (d !== A[0]) fail('det');
+          } else {
+            const [X, Y] = M, out = [];
+            for (let r = 0; r < X.length; r++) for (let c = 0; c < Y[0].length; c++) { let sum = 0; for (let k = 0; k < Y.length; k++) sum += X[r][k] * Y[k][c]; out.push(sum); }
+            if (JSON.stringify(out) !== JSON.stringify(A)) fail('product');
+          }
+        }
+        else if (id === 'calculus') {
+          if (P[0].startsWith('∫')) {
+            const m = P[0].match(/^∫([₀-₉₋]+)([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+) \((.*)\) dx/); const lo = +[...m[1]].map(c => SUBR[c]).join(''), hi = +[...m[2]].map(c => SUPR[c]).join('');
+            const N = 200, hh = (hi - lo) / N; let sum = 0; for (let j = 0; j <= N; j++) sum += (j === 0 || j === N ? 1 : j % 2 ? 4 : 2) * fx(m[3], { x: lo + j * hh });
+            if (Math.abs(sum * hh / 3 - A[0]) > 1e-6) fail('integral');
+          } else {
+            const k = +P[1].match(/f′\((−?\d+)\)/)[1].replace('−', '-'), e = 1e-4, f = x => fx(fBody(P[0]), { x });
+            if (Math.abs((f(k + e) - f(k - e)) / (2 * e) - A[0]) > 1e-3) fail('derivative');
+          }
+        }
+        else if (id === 'magnitude') {
+          const nums = [...P.join(' ').matchAll(/(\d\.\d)×10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/g)].map(m => +m[1] * 10 ** +[...m[2]].map(c => SUPR[c]).join(''));
+          const v = L === 1 ? nums[0] * nums[1] : L === 2 ? nums[0] / nums[1] : nums[0] * nums[1] / nums[2];
+          const lg = Math.log10(v); if (Math.abs(lg - Math.round(lg)) > 1e-9 && Math.floor(lg) !== A[0]) fail('exponent');
+        }
+        else if (id === 'unitcircle') {
+          const m = P[0].match(/^(sin|cos|tan)\((.*)\)/); let deg;
+          if (m[2].endsWith('°')) deg = +m[2].slice(0, -1); else if (m[2] === '0') deg = 0; else { const r = m[2].match(/^(\d*)π(?:\/(\d+))?$/); deg = 180 * (r[1] ? +r[1] : 1) / (r[2] ? +r[2] : 1); }
+          const rad = deg * Math.PI / 180, val = Math[m[1]](rad), got = unexact(p.choices[p.answerIdx]);
+          if (new Set(p.choices).size !== p.choices.length) fail('duplicate choices');
+          if (Math.abs(val) > 1e10 ? got !== Infinity : Math.abs(val - got) > 1e-9) fail('value');
+        }
+        if (!p.solution) fail('no solution text');
+      }
+    }
+    return errs.length ? errs.join('\n') : { ok: true, note: DRILL_IDS.length + ' drills, ' + DRILL_IDS.reduce((s, d) => s + DRILLS[d].levels, 0) + ' levels' };
+  }],
+  ['Training answer entry: fields, sign key and grading', () => {
+    const p = { fields: ['a', 'b'], answer: [-3, 4] };
+    if (!checkAnswer(p, [-3, 4]) || checkAnswer(p, [3, 4]) || checkAnswer(p, [-3])) return 'checkAnswer wrong';
+    if (!checkAnswer({ choices: ['a', 'b'], answerIdx: 1 }, 1)) return 'choice grading wrong';
+    if (floorLog10(999, 100) !== 0 || floorLog10(1000, 100) !== 1 || floorLog10(5, 100) !== -2) return 'floorLog10 wrong';
+    if (poly([3, -2, 5]) !== '3x² − 2x + 5' || poly([-1, 0, 0]) !== '−x²' || poly([0, 0]) !== '0') return 'poly formatting: ' + poly([3, -2, 5]);
+    if (radians(210) !== '7π/6' || radians(180) !== 'π' || radians(90) !== 'π/2') return 'radians formatting';
+    return null;
   }],
   ['Timer resolution is fine enough for reaction times', () => {
     let min = Infinity, last = performance.now();

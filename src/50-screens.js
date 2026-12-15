@@ -15,12 +15,16 @@ SCREENS.home = async () => {
     banners.push(h('div', { class: 'banner' }, lastExport ? 'Last export was ' + Math.floor(days) + ' days ago. ' : 'You have never exported your data. ', h('a', { href: '#', onclick: e => { e.preventDefault(); go('export'); } }, 'Export now')));
   const today = localDate();
   const doneToday = sessions.some(s => s.localDate === today && s.main && s.complete);
+  const mainDays = new Set(sessions.filter(s => s.main && s.complete).map(s => s.localDate));
+  let streak = 0; for (let d = doneToday ? today : addDays(today, -1); mainDays.has(d); d = addDays(d, -1)) streak++;
   const btn = (label, fn, cls = '') => h('button', { class: cls, onclick: fn }, label);
   show(page('CogTest', banners,
     h('p', { class: 'muted' }, (pc < CONFIG.practiceSessions ? 'Practice phase: ' + pc + ' of ' + CONFIG.practiceSessions + ' sessions done.' : 'Baseline ready.') +
-      (doneToday ? ' Today\'s main session is done (another one would be saved as an extra).' : '')),
+      (doneToday ? ' Today\'s main session is done ✓ (another one would be saved as an extra).' : ' Today\'s session: not done yet.') +
+      (streak > 1 ? ' Streak: ' + streak + ' days.' : '')),
     h('div', { class: 'grid' },
       btn('▶ Start session', startSession, 'primary'),
+      btn('Training', () => go('training')),
       btn('Practice mode', () => go('practice')),
       btn('Tonight', () => go('tonight')),
       btn('History', () => go('history')),
@@ -44,7 +48,8 @@ SCREENS.help = () => show(page('Help',
   h('h3', null, 'Practice and baseline'), h('p', null, 'The first ' + CONFIG.practiceSessions + ' complete, valid main sessions are the practice phase. The last ' + CONFIG.baselineWindow + ' of them form your baseline. After that, results show z-scores (higher is always better) and a composite score.'),
   h('h3', null, 'Valid tests'), h('p', null, 'Switching apps, pulling down notifications or locking the screen during a test marks that test invalid. Only the first session each day is the main session; others are saved as extras.'),
   h('h3', null, 'Schedule'), h('p', null, 'Create an experiment in Schedule. Each night has an assigned condition; mark it on the Tonight screen. The session on a given day is linked to the previous night.'),
-  h('h3', null, 'Your data'), h('p', null, 'Everything is stored only on this phone. Export regularly: it creates sessions.csv, trials.csv and backup.json. Import accepts backup.json.'),
+  h('h3', null, 'Training'), h('p', null, 'Training has adaptive drills for skills used in maths and physics: mental arithmetic, fractions, algebra, matrices, calculus, orders of magnitude and the unit circle. It is separate from the morning test and never affects your baseline. Do the test first, then train, so training does not warm you up for the test.'),
+  h('h3', null, 'Your data'), h('p', null, 'Everything is stored only on this phone. Export regularly: it creates sessions.csv, trials.csv, training.csv and backup.json. Import accepts backup.json.'),
   h('h3', null, 'Offline'), h('p', null, 'After installing (browser menu → Install / Add app to Home screen) and opening once online, the app works in airplane mode.'),
   h('h3', null, 'Desktop keys'), h('p', null, 'Space: PVT and 2-back. F / J: Same / Mirror. Number keys, Backspace and Enter: arithmetic.')));
 
@@ -145,9 +150,9 @@ SCREENS.export = async () => {
         h('div', { class: 'row' }, r.files.map(f => h('button', { class: 'small', onclick: () => downloadFile(f) }, f.name))));
     } catch (e) { msg.textContent = 'Export failed: ' + e.message; }
   };
-  show(page('Export', h('p', null, 'Creates sessions.csv, trials.csv and backup.json. Files go to Android\'s share menu; anything the share menu does not accept (usually the .json) is saved to Downloads.'),
+  show(page('Export', h('p', null, 'Creates sessions.csv, trials.csv, training.csv and backup.json. Files go to Android\'s share menu; anything the share menu does not accept (usually the .json) is saved to Downloads.'),
     h('p', { class: 'muted' }, 'Last export: ' + (last ? new Date(last).toLocaleString() : 'never')),
-    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => run(false) }, 'Export via share menu'), h('button', { onclick: () => run(true) }, 'Download all three')), msg));
+    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => run(false) }, 'Export via share menu'), h('button', { onclick: () => run(true) }, 'Download all files')), msg));
 };
 SCREENS.import = () => {
   const file = h('input', { type: 'file', accept: '.json,application/json' }), out = h('div');
@@ -157,7 +162,7 @@ SCREENS.import = () => {
     const bad = checkBackup(obj); if (bad) return out.append(h('p', { class: 'bad' }, bad));
     const p = backupPreview(obj);
     out.append(h('div', { class: 'card' }, h('p', null, 'Schema version ' + obj.schemaVersion + ' · exported ' + (obj.exportedAt || '?')),
-      h('p', null, p.sessions + ' sessions' + (p.from ? ' from ' + p.from + ' to ' + p.to : '') + ' · ' + p.trials + ' trials · ' + p.schedules + ' schedules'),
+      h('p', null, p.sessions + ' sessions' + (p.from ? ' from ' + p.from + ' to ' + p.to : '') + ' · ' + p.trials + ' trials · ' + p.schedules + ' schedules · ' + p.training + ' training runs'),
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: async () => { const r = await importBackup(obj, 'merge'); await refreshBaselines(await db.all('sessions')); out.replaceChildren(h('p', { class: 'ok' }, 'Merged: ' + r.added + ' records added, ' + r.skipped + ' already present (skipped).')); } }, 'Merge (default)'),
         h('button', { class: 'danger', onclick: async () => {
